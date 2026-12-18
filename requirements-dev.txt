@@ -1,4 +1,4 @@
 # 開発・テスト用（本番には不要）
 -r requirements.txt
 pytest>=7
-WebTest>=3
+WebTest>=3.0.7
