@@ -1,0 +1,25 @@
+# Hoicco — Apache CGI 用設定
+DirectoryIndex index.cgi
+Options +ExecCGI -Indexes
+AddHandler cgi-script .cgi
+
+# 設定・ソース・データは Web から見せない
+<FilesMatch "\.(py|pyc|sqlite3|sqlite3-wal|sqlite3-shm|db|key|log|md|txt|cfg|ini|example|toml|lock|yml|yaml|sh|bak)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+RewriteEngine On
+# サブフォルダに置いてうまく動かないときは、次の行のコメントを外して置き場所に合わせる
+# RewriteBase /hoicco/
+RewriteRule ^(hoicco|views|data|scripts|tests|demo_assets|docs)(/|$) - [F,L]
+# .git / .github / .htaccess などドットで始まるファイル・フォルダも見せない（証明書更新用の .well-known は除く）
+RewriteCond %{REQUEST_URI} !/\.well-known/
+RewriteRule (^|/)\. - [F,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]

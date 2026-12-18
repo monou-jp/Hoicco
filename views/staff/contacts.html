@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, class_dot, select, field with context %}
+{% from "_icons.html" import icon %}
+{% block content %}
+{% call page_head(T.absence ~ (has_module('pickup') and '・' ~ T.pickup or '')) %}
+  <input type="date" value="{{ day.isoformat() if day else '' }}" style="width:auto" aria-label="日付で絞り込み" data-nav-date="{{ url('/contacts') }}">
+  {% if day %}<a class="btn-ghost small" href="{{ url('/contacts') }}">最近の連絡</a>{% endif %}
+  {% if has_classes %}<a class="btn-ghost small" href="{{ url('/contacts', scope='all' if query('scope') != 'all' else None) }}">{{ '担当' ~ T.group ~ 'のみ' if query('scope') == 'all' else '全' ~ T.group }}</a>{% endif %}
+{% endcall %}
+
+<div class="cols-2">
+  <div class="stack">
+    <section class="panel flush">
+      <div class="panel-head"><h2>{{ T.absence }}</h2></div>
+      {% if notices %}
+      <ul class="list">
+      {% for n in notices %}
+        <li class="row between" style="{{ 'opacity:.5' if n.cancelled }}">
+          <div class="grow">
+            <div class="list-title">{{ n.child.name }} {{ class_dot(n.child.classroom) }} <span class="pill {{ 'alert' if n.kind == 'absent' else 'warn' }}">{{ terms.ABSENCE_KINDS[n.kind] }}</span>{% if n.cancelled %}<span class="pill">取り消し</span>{% endif %}</div>
+            <div class="list-meta"><span>{{ n.date|date }}</span>{% if n.time %}<span>{{ n.time }}</span>{% endif %}{% if n.reason %}<span>{{ n.reason }}</span>{% endif %}{% if n.temperature %}<span>{{ n.temperature }}℃</span>{% endif %}<span>{{ n.created_by.name if n.created_by }}・{{ n.created_at|dt }}</span></div>
+            {% if n.detail %}<p class="mb0">{{ n.detail }}</p>{% endif %}
+          </div>
+          {% if n.confirmed_at %}<span class="pill ok">確認 {{ n.confirmed_by.name if n.confirmed_by }}</span>
+          {% elif not n.cancelled %}<form method="post" action="{{ url('/contacts/absence/%d/confirm' % n.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ path }}"><button class="btn small" type="submit">{{ icon('check') }}確認</button></form>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}<p class="muted" style="padding:0 1.25rem 1rem">連絡はありません。</p>{% endif %}
+    </section>
+
+    {% if has_module('pickup') %}
+    <section class="panel flush">
+      <div class="panel-head"><h2>{{ T.pickup }}の予定</h2></div>
+      {% if pickups %}
+      <ul class="list">
+      {% for p in pickups %}
+        <li class="row between" style="{{ 'opacity:.5' if p.cancelled }}">
+          <div class="grow">
+            <div class="list-title">{{ p.child.name }} {{ class_dot(p.child.classroom) }}</div>
+            <div class="list-meta"><span>{{ p.date|date }}</span><span>{{ p.time }}</span><span>{{ p.person }}{% if p.relation %}（{{ p.relation }}）{% endif %}</span>{% if p.cancelled %}<span class="pill">取り消し</span>{% endif %}</div>
+            {% if p.note %}<p class="mb0">{{ p.note }}</p>{% endif %}
+          </div>
+          {% if p.confirmed_at %}<span class="pill ok">確認済み</span>
+          {% elif not p.cancelled %}<form method="post" action="{{ url('/contacts/pickup/%d/confirm' % p.id) }}">{{ csrf() }}<input type="hidden" name="next" value="{{ path }}"><button class="btn small" type="submit">確認</button></form>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      {% else %}<p class="muted" style="padding:0 1.25rem 1rem">予定はありません。</p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <section class="panel">
+    <h2>電話で受けた連絡を記録</h2>
+    <p class="hint">記録すると「確認済み」として登録されます。</p>
+    <form method="post" action="{{ url('/contacts/record') }}" class="mt">
+      {{ csrf() }}
+      <div class="field"><label for="rec-child">{{ T.member }}</label>
+        <select id="rec-child" name="child_id" required><option value="">選んでください</option>{% for k in kids %}<option value="{{ k.id }}">{{ k.name }}（{{ k.classroom.name if k.classroom }}）</option>{% endfor %}</select></div>
+      {{ field('日付', 'date', today.isoformat(), type='date') }}
+      {{ select('種類', 'kind', terms.ABSENCE_KINDS.items()|list) }}
+      {{ select('理由', 'reason', terms.ABSENCE_REASONS, blank='') }}
+      {{ field('時刻（遅刻・早退）', 'time', type='time') }}
+      {{ field('内容', 'detail', type='textarea') }}
+      <button class="btn" type="submit">記録する</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

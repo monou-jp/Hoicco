@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% from "_health.html" import records_block, measure_table with context %}
+{% block content %}
+{{ page_head(child.name ~ 'の健康記録', back=url('/children/%d' % child.id)) }}
+<div class="cols-2">
+  <div class="stack">
+    {% if chart %}<div class="panel chart">{{ chart }}</div>{% endif %}
+    {{ measure_table(rows, fields) }}
+  </div>
+  <section class="panel"><h2>予防接種・既往歴・健診</h2>{{ records_block(records, child, kinds, True) }}</section>
+</div>
+{% endblock %}

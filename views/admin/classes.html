@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{{ page_head(T.group, sub='並び順・色・午睡チェックの間隔（0歳児は5分が目安）を設定できます。担当の' ~ T.staff ~ 'は「アカウント」で割り当てます。') }}
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>名前</th><th>色</th><th class="num">並び</th>{% if has_module('nap') %}<th class="num">午睡チェック(分)</th>{% endif %}<th class="num">人数</th><th>担当</th><th>表示</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rooms %}
+  <tr>
+    <td><form id="cf-{{ r.id }}" method="post" action="{{ url('/admin/classes/%d' % r.id) }}">{{ csrf() }}</form>
+      <input form="cf-{{ r.id }}" name="name" value="{{ r.name }}" aria-label="名前" style="min-width:140px"></td>
+    <td><select form="cf-{{ r.id }}" name="color" aria-label="色" class="c-{{ r.color }}" style="background:var(--chip-bg)">{% for c in colors %}<option value="{{ c }}" {{ 'selected' if c == r.color }}>{{ c }}</option>{% endfor %}</select></td>
+    <td><input form="cf-{{ r.id }}" name="sort" value="{{ r.sort }}" type="number" style="width:5em" aria-label="並び順"></td>
+    {% if has_module('nap') %}<td><input form="cf-{{ r.id }}" name="nap_interval" value="{{ r.nap_interval }}" type="number" min="1" max="30" style="width:5em" aria-label="午睡チェック間隔"></td>{% else %}<input form="cf-{{ r.id }}" type="hidden" name="nap_interval" value="{{ r.nap_interval }}">{% endif %}
+    <td class="num">{{ counts[r.id] }}</td>
+    <td><small>{% for u in staff.get(r.id, []) %}{{ u.name }}{% if not loop.last %}、{% endif %}{% else %}—{% endfor %}</small></td>
+    <td><label class="check" style="margin:0"><input form="cf-{{ r.id }}" type="checkbox" name="is_active" value="1" {{ 'checked' if r.is_active }}><span class="visually-hidden">表示</span></label></td>
+    <td class="nowrap"><button form="cf-{{ r.id }}" class="btn-ghost small" type="submit">保存</button>
+      <button form="cf-{{ r.id }}" class="btn-quiet small" type="submit" name="action" value="delete" data-confirm-click="{{ r.name }}を削除しますか？">削除</button></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<form method="post" class="panel mt row">
+  {{ csrf() }}
+  <input name="name" placeholder="新しい{{ T.group }}の名前" required style="flex:1;width:auto" aria-label="名前">
+  <select name="color" style="width:auto" aria-label="色">{% for c in colors %}<option>{{ c }}</option>{% endfor %}</select>
+  <input name="nap_interval" type="number" value="10" min="1" max="30" style="width:6em" aria-label="午睡チェック間隔（分）">
+  <button class="btn" type="submit">追加</button>
+</form>
+{% endblock %}

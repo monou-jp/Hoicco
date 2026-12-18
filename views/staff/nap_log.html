@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, day_nav with context %}
+{% block content %}
+{% call page_head('午睡チェック表', back=url('/nap', **{'class': cid})) %}{{ day_nav('/nap/log', d, **{'class': cid}) }}<button class="btn-ghost small" type="button" data-print>印刷</button>{% endcall %}
+<p>{{ d|date_full }}　{{ room.name if room else '全' ~ T.group }}</p>
+<div class="table-wrap">
+<table class="tbl compact">
+  <thead><tr><th>名前</th><th>入眠</th><th>起床</th><th>チェック（時刻・姿勢）</th><th class="num">回数</th></tr></thead>
+  <tbody>
+  {% for s, checks in rows %}
+  <tr><td class="nowrap">{{ s.child.name }}</td><td class="num">{{ s.started_at|time }}</td><td class="num">{{ s.ended_at|time }}</td>
+    <td style="white-space:normal">{% for ch in checks %}<span class="nowrap" style="{{ 'color:var(--alert);font-weight:700' if ch.position == 'down' or not ch.breathing_ok }}">{{ ch.checked_at|time }} {{ positions[ch.position] }}{% if ch.staff %}<small>({{ ch.staff.name.split(' ')[0] }})</small>{% endif %}</span>{% if not loop.last %}　{% endif %}{% endfor %}</td>
+    <td class="num">{{ checks|length }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">この日の記録はありません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint">うつぶせ寝の記録は赤字で表示しています。</p>
+{% endblock %}

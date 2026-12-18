@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_health.html" import records_block, measure_table with context %}
+{% block gcontent %}
+<h1>{{ child.name }}の健康記録</h1>
+{% if has_module('health') and fields %}
+<h2 class="section-title">{{ '身長・体重' if fields[0][0] == 'height' else '測定' }}の記録</h2>
+{% if chart %}<div class="panel chart">{{ chart }}</div>{% endif %}
+<div class="mt">{{ measure_table(rows, fields) }}</div>
+{% endif %}
+<h2 class="section-title">予防接種・健診など</h2>
+<div class="panel">{{ records_block(records, child, kinds) }}</div>
+{% endblock %}

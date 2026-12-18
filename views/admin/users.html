@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% from "_icons.html" import icon %}
+{% block content %}
+{% call page_head('アカウント') %}<a class="btn" href="{{ url('/admin/users/new') }}">{{ icon('plus') }}{{ T.staff }}を追加</a>{% endcall %}
+<nav class="tabs"><a href="{{ url('/admin/users', role='staff') }}" class="{{ 'is-on' if role == 'staff' }}">{{ T.staff }}・管理者</a><a href="{{ url('/admin/users', role='guardian') }}" class="{{ 'is-on' if role == 'guardian' }}">{{ T.guardian }}</a></nav>
+<form method="get" class="row" style="margin-bottom:1rem"><input type="hidden" name="role" value="{{ role }}"><input type="search" name="q" value="{{ kw }}" placeholder="名前・ID・メールで検索" style="max-width:320px"></form>
+{% if role == 'guardian' %}<p class="hint">{{ T.guardian }}のアカウントは、{{ T.member }}名簿の各ページで招待コードを発行して作ってもらうのが基本です。</p>{% endif %}
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>名前</th><th>ログインID</th><th>役割</th>{% if role == 'staff' %}<th>担当</th>{% endif %}<th>最終ログイン</th></tr></thead>
+  <tbody>
+  {% for u in items %}
+  <tr style="{{ 'opacity:.5' if not u.is_active }}"><td><a href="{{ url('/admin/users/%d' % u.id) }}"><strong>{{ u.name }}</strong></a>{% if not u.is_active %} <span class="pill">停止中</span>{% endif %}{% if u.must_change_password %} <span class="pill warn">仮パスワード</span>{% endif %}<br><small>{{ u.email }}</small></td>
+    <td>{{ u.login_id }}</td><td>{{ terms.ROLE_LABELS[u.role] }}</td>
+    {% if role == 'staff' %}<td>{% for c in sc.get(u.id, []) %}<span class="class-tag c-{{ c.color }}">{{ c.name }}</span> {% else %}<small class="muted">全体</small>{% endfor %}</td>{% endif %}
+    <td><small>{{ u.last_login_at|dt if u.last_login_at else '—' }}</small></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">該当するアカウントはありません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, check, class_targets with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head(title, back=url('/photos/%d' % a.id) if a else url('/photos')) }}
+<form method="post" class="panel" action="{{ url('/photos/%d/edit' % a.id) if a else url('/photos/new') }}">
+  {{ csrf() }}
+  {{ field('アルバム名', 'title', a.title if a, required=True, hint='例: 運動会 2026') }}
+  {{ field('撮影日', 'taken_on', a.taken_on.isoformat() if a and a.taken_on else '', type='date') }}
+  {{ field('説明', 'description', a.description if a, type='textarea') }}
+  {{ class_targets(classes, target_ids, (a.all_classes if a else True)) }}
+  <fieldset class="field">
+    <legend>公開</legend>
+    {{ check('保護者に公開する', 'is_published', a.is_published if a else False, hint='写真をすべて追加・確認してからチェックするのがおすすめです') }}
+    {% if a and not a.is_published %}{{ check('公開したことをメールで知らせる', 'notify', True) }}{% endif %}
+    <div class="form-grid">
+      {{ field('公開開始日', 'publish_from', a.publish_from.isoformat() if a and a.publish_from else '', type='date') }}
+      {{ field('公開終了日', 'publish_until', a.publish_until.isoformat() if a and a.publish_until else '', type='date', hint='過ぎると保護者から見えなくなります') }}
+    </div>
+    {{ check('保護者のダウンロードを許可する', 'allow_download', a.allow_download if a else True) }}
+  </fieldset>
+  <fieldset class="field">
+    <legend>写真の販売（注文受付）</legend>
+    {{ check('注文を受け付ける', 'for_sale', a.for_sale if a else False, hint='保護者は透かし入りの写真を見て、枚数を入力して注文します。代金は園で集金します（オンライン決済はありません）') }}
+    <div class="form-grid">
+      {{ field('L判の価格', 'price_l', a.price_l if a else 0, type='number', attrs='min="0" step="10"') }}
+      {{ field('2L判の価格（0で扱わない）', 'price_2l', a.price_2l if a else 0, type='number', attrs='min="0" step="10"') }}
+      {{ field('データの価格（0で扱わない）', 'price_data', a.price_data if a else 0, type='number', attrs='min="0" step="10"') }}
+      {{ field('注文締切', 'order_deadline', a.order_deadline.isoformat() if a and a.order_deadline else '', type='date') }}
+    </div>
+  </fieldset>
+  <div class="form-actions"><button class="btn" type="submit">保存する</button></div>
+</form>
+{% if a %}
+<form method="post" action="{{ url('/photos/%d/delete' % a.id) }}" data-confirm="アルバムと写真・注文をすべて削除します。よろしいですか？" class="mt">{{ csrf() }}<button class="btn-danger" type="submit">アルバムを削除</button></form>
+{% endif %}
+{% endblock %}

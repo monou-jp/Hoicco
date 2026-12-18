@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性の報告 / Report a security vulnerability
+    url: https://github.com/monou-jp/Hoicco/security/advisories/new
+    about: セキュリティ上の問題は公開の Issue に書かず、こちらから非公開で報告してください。 / Please report vulnerabilities privately.
+  - name: 商用ライセンスのお問い合わせ / Commercial license
+    url: https://monou.jp/
+    about: AGPL 以外の条件での利用（ソースコード非公開での組み込み・提供など）はこちら。

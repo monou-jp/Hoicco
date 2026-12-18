@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, check with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head(title, back=url('/admin/users', role='guardian' if u and u.is_guardian else 'staff')) }}
+<form method="post" class="panel" action="{{ url('/admin/users/%d' % u.id) if u else url('/admin/users/new') }}">
+  {{ csrf() }}
+  <div class="form-grid">
+    {{ field('名前', 'name', u.name if u, required=True) }}
+    {{ field('ログインID', 'login_id', u.login_id if u, required=True) }}
+    {{ field('メールアドレス', 'email', u.email if u, type='email') }}
+    {{ field('電話番号', 'phone', u.phone if u, type='tel') }}
+  </div>
+  {% if not u or u.is_staff %}
+  <fieldset class="seg"><legend>役割</legend>
+    <label><input type="radio" name="role" value="staff" {{ 'checked' if not u or u.role == 'staff' }}><span>{{ T.staff }}</span></label>
+    <label><input type="radio" name="role" value="admin" {{ 'checked' if u and u.role == 'admin' }}><span>管理者（{{ S.director_label }}など）</span></label>
+  </fieldset>
+  <fieldset class="field"><legend>担当の{{ T.group }}</legend>
+    <p class="hint" style="margin-top:0">担当を選ぶと、ホームや出欠ボードがその{{ T.group }}から表示されます。選ばなければ全体を表示します。</p>
+    <div class="target-list" style="display:flex;flex-wrap:wrap;gap:.4rem">{% for c in classes %}<label class="chip-check c-{{ c.color }}"><input type="checkbox" name="classes" value="{{ c.id }}" {{ 'checked' if c.id in mine }}><span>{{ c.name }}</span></label>{% endfor %}</div>
+  </fieldset>
+  {% else %}
+  <p><strong>{{ T.member }}:</strong> {% for k in kids %}<a href="{{ url('/children/%d' % k.id) }}">{{ k.name }}</a>{% if not loop.last %}、{% endif %}{% else %}なし{% endfor %}</p>
+  {% endif %}
+  {% if u and u.id != user.id %}{{ check('ログインを許可する', 'is_active', u.is_active, hint='外すとログインできなくなります（記録は残ります）') }}{% endif %}
+  {% if not u %}<p class="hint">保存すると仮パスワードが表示されます。本人に伝えてください。</p>{% endif %}
+  <div class="form-actions"><button class="btn" type="submit">保存する</button></div>
+</form>
+{% if u %}
+<div class="panel row">
+  <form method="post" action="{{ url('/admin/users/%d/reset' % u.id) }}" data-confirm="仮パスワードを発行しますか？ 今のパスワードは使えなくなります。">{{ csrf() }}<button class="btn-ghost" type="submit">仮パスワードを発行</button></form>
+  {% if u.id != user.id %}<form method="post" action="{{ url('/admin/users/%d/delete' % u.id) }}" data-confirm="アカウントを削除しますか？ メッセージなどの履歴も削除されます。通常は「ログインを許可する」を外すだけにしてください。">{{ csrf() }}<button class="btn-danger" type="submit">削除</button></form>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

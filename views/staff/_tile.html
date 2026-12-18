@@ -1,0 +1,21 @@
+{% set k = r.child %}{% set a = r.att %}{% set n = r.notice %}
+<button type="button" class="tag c-{{ k.classroom.color if k.classroom else 'sand' }}" data-state="{{ r.state }}" data-tile="{{ k.id }}"
+  data-name="{{ k.name }}" data-persons="{{ r.persons|map(attribute='name')|join('|') }}{% for g in k.guardian_links %}|{{ g.user.name }}{% if g.relation %}（{{ g.relation }}）{% endif %}{% endfor %}"
+  data-note="{{ a.note if a else '' }}"
+  aria-label="{{ k.name }} {{ {'none': '未' ~ T.checkin, 'in': T.checkin ~ '中', 'out': T.checkout ~ '済み', 'absent': '欠席'}[r.state] }}">
+  <span class="tag-kana">{{ k.kana }}</span>
+  <span class="tag-name">{{ k.name }}</span>
+  <span class="tag-flags">
+    {% if k.allergy %}<span class="flag allergy" title="アレルギー: {{ k.allergy }}">ア</span>{% endif %}
+    {% if r.med %}<span class="flag med" title="与薬あり">薬</span>{% endif %}
+    {% if a and a.note %}<span class="flag note" title="{{ a.note }}">メモ</span>{% endif %}
+  </span>
+  <span class="tag-state">
+    {% if r.state == 'in' %}<span class="state-dot in"></span><span class="t">{{ a.checkin_at|time }}</span>{% if a.checkin_person %}<small>{{ a.checkin_person }}</small>{% endif %}
+    {% elif r.state == 'out' %}<span class="state-dot"></span><span class="t">{{ a.checkin_at|time }}–{{ a.checkout_at|time }}</span>
+    {% elif r.state == 'absent' %}<span class="state-dot absent"></span><span>欠席{% if n and n.reason %}・{{ n.reason }}{% endif %}</span>
+    {% else %}<span class="muted">未{{ T.checkin }}</span>{% endif %}
+    {% if n and n.kind != 'absent' %}<span class="pill warn">{{ terms.ABSENCE_KINDS[n.kind] }} {{ n.time }}</span>{% endif %}
+    {% if r.pickup and r.state != 'out' %}<span class="pill">{{ r.pickup.time }} {{ r.pickup.person }}</span>{% endif %}
+  </span>
+</button>

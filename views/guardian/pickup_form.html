@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block gcontent %}
+{{ page_head(T.pickup ~ 'の変更', back=url('/contact')) }}
+<form method="post" action="{{ url('/contact/pickup') }}" class="panel">
+  {{ csrf() }}
+  <input type="hidden" name="child_id" value="{{ child.id }}">
+  <p><strong>{{ child.name }}</strong></p>
+  <div class="form-grid">
+    <div class="field"><label for="f-date">日付</label><input id="f-date" type="date" name="date" value="{{ d.isoformat() }}" min="{{ today.isoformat() }}" required></div>
+    <div class="field"><label for="f-time">時刻</label><input id="f-time" type="time" name="time" required></div>
+  </div>
+  <fieldset class="seg"><legend>{{ T.pickup }}に来る方</legend>
+    {% for g in child.guardian_links %}<label><input type="radio" name="person" value="{{ g.user.name }}" {{ 'checked' if g.user.id == user.id }}><span>{{ g.user.name }}{% if g.relation %}（{{ g.relation }}）{% endif %}</span></label>{% endfor %}
+    {% for p in persons %}<label><input type="radio" name="person" value="{{ p.name }}"><span>{{ p.name }}{% if p.relation %}（{{ p.relation }}）{% endif %}</span></label>{% endfor %}
+    <label><input type="radio" name="person" value="__other"><span>そのほかの方</span></label>
+  </fieldset>
+  <div class="form-grid">
+    <div class="field"><label for="f-person_other">そのほかの方のお名前</label><input id="f-person_other" name="person_other"></div>
+    <div class="field"><label for="f-relation">続柄</label><input id="f-relation" name="relation" placeholder="例 祖母"></div>
+  </div>
+  <div class="field"><label for="f-note">連絡事項</label><textarea id="f-note" name="note" rows="2" placeholder="例 祖母が車で迎えに行きます（白い軽自動車）"></textarea></div>
+  <p class="hint">登録されていない方がお迎えに来る場合は、身分証の確認をお願いすることがあります。</p>
+  <button class="btn wide" type="submit">送る</button>
+</form>
+{% endblock %}

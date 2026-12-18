@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head('進級・クラス替え', back=url('/children'), sub='年度替わりに、' ~ T.group ~ 'ごとまとめて移動します。最上位の' ~ T.group ~ 'は「卒園（退所）」を選んでください。個別の調整は各' ~ T.member ~ 'の編集画面から行えます。') }}
+<form method="post" class="panel" data-confirm="この内容で移動します。よろしいですか？（元に戻すには、もう一度逆の移動を行ってください）">
+  {{ csrf() }}
+  <table class="tbl">
+    <thead><tr><th>今の{{ T.group }}</th><th class="num">人数</th><th>移動先</th></tr></thead>
+    <tbody>
+    {% for r in rooms %}
+    <tr><td><span class="class-tag c-{{ r.color }}">{{ r.name }}</span></td><td class="num">{{ counts[r.id] }}</td>
+      <td><select name="to_{{ r.id }}" aria-label="{{ r.name }}の移動先"><option value="">移動しない</option>{% for r2 in rooms if r2.id != r.id %}<option value="{{ r2.id }}" {{ 'selected' if loop.index0 == 0 and false }}>{{ r2.name }}へ</option>{% endfor %}<option value="graduate" {{ 'selected' if loop.last and false }}>卒園・退所</option></select></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="form-actions"><button class="btn" type="submit">移動する</button></div>
+</form>
+{% endblock %}

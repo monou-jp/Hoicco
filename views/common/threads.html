@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty, class_dot with context %}
+{% from "_icons.html" import icon %}
+{% macro body() %}
+{% call page_head('メッセージ') %}<a class="btn" href="{{ url('/messages/new') }}">{{ icon('plus') }}新しく送る</a>{% endcall %}
+<nav class="tabs">
+  <a href="{{ url('/messages') }}" class="{{ 'is-on' if not tab }}">すべて</a>
+  <a href="{{ url('/messages', tab='unread') }}" class="{{ 'is-on' if tab == 'unread' }}">未読 {% if unread %}<span class="count" style="margin:0">{{ unread|length }}</span>{% endif %}</a>
+  {% if user.is_admin or user.is_guardian %}<a href="{{ url('/messages', tab='consult') }}" class="{{ 'is-on' if tab == 'consult' }}">相談</a>{% endif %}
+</nav>
+{% if items %}
+<ul class="list panel flush">
+  {% for t in items %}
+  <li class="{{ 'unread' if t.id in unread }}">
+    <a class="list-link" href="{{ url('/messages/%d' % t.id) }}"><span class="grow">
+      <span class="list-title">{{ t.subject }}</span>
+      <span class="list-meta">
+        {% if t.category == 'consult' %}<span class="pill warn">{{ S.director_label }}への相談{% if t.anonymous %}（匿名）{% endif %}</span>{% endif %}
+        {% if user.is_staff %}{% if t.anonymous %}<span>匿名</span>{% else %}<span>{{ t.child.name if t.child }}{% if t.guardian %}・{{ t.guardian.name }}{% endif %}</span>{% endif %}{% if t.child and not t.anonymous %}{{ class_dot(t.child.classroom) }}{% endif %}{% endif %}
+        <span>{{ t.last_at|dt }}</span>{% if t.closed %}<span class="pill">対応済み</span>{% endif %}
+      </span></span>{{ icon('right') }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}{{ empty('メッセージはありません。') }}{% endif %}
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, check with context %}
+{% block content %}
+{{ page_head('設定') }}
+<nav class="tabs"><a href="{{ url('/admin/settings') }}" class="is-on">施設と機能</a><a href="{{ url('/admin/system/mail') }}">メール送信履歴</a><a href="{{ url('/admin/system/logs') }}">操作ログ</a></nav>
+<div class="cols-2">
+<form method="post" action="{{ url('/admin/settings') }}" class="panel">
+  {{ csrf() }}
+  <h2>施設</h2>
+  <div class="form-grid mt">
+    {{ field('施設名', 'facility_name', S.facility_name, required=True) }}
+    {{ field('電話番号', 'phone', S.phone, type='tel') }}
+    {{ field('住所', 'address', S.address) }}
+    {{ field('開所時間', 'open_hours', S.open_hours) }}
+    {{ field('欠席連絡の受付目安', 'absence_deadline', S.absence_deadline, hint='保護者の連絡画面に表示（例 9:00）') }}
+    {{ field('管理者の呼び方', 'director_label', S.director_label, hint='例 園長、施設長、教室長') }}
+  </div>
+  {{ field('写真注文の案内', 'photo_note', S.photo_note) }}
+  <h2 class="mt">施設のタイプ</h2>
+  <p class="hint">画面の言葉づかい（園児／児童／生徒／利用者、登園／入室／来所 など）と{{ T.notebook }}の項目が切り替わります。</p>
+  {% for key, t in types.items() %}
+  <label class="check"><input type="radio" name="facility_type" value="{{ key }}" {{ 'checked' if S.facility_type == key }}><span>{{ t.label }}<small>{{ t.member }}・{{ t.guardian }}・{{ t.staff }}／{{ t.checkin }}・{{ t.checkout }}／{{ t.notebook }}</small></span></label>
+  {% endfor %}
+  {{ check('タイプを変えたら、使う機能もそのタイプの標準に戻す', 'reset_modules', True) }}
+  <h2 class="mt">使う機能</h2>
+  <p class="hint">出欠・{{ T.absence }}・お知らせ・{{ T.event }}カレンダーは常に使えます。</p>
+  {% for key, label in modules.items() %}{{ check(label, 'modules', key in S.module_list) }}{% endfor %}
+  <h2 class="mt">アクセントカラー</h2>
+  <fieldset class="seg"><legend class="visually-hidden">アクセントカラー</legend>
+    {% for key, label in [('teal', '青緑'), ('indigo', '藍'), ('forest', '深緑'), ('rose', 'ローズ'), ('sun', '山吹')] %}<label><input type="radio" name="accent" value="{{ key }}" {{ 'checked' if S.accent == key }}><span>{{ label }}</span></label>{% endfor %}
+  </fieldset>
+  <div class="form-actions"><button class="btn" type="submit">保存する</button></div>
+</form>
+
+<div class="stack">
+  <section class="panel">
+    <h2>動作環境</h2>
+    <dl class="kv mt">
+      <dt>動作方式</dt><dd>{{ info.runtime }}{% if info.runtime == 'CGI' %} <small>（1リクエストごとに起動）</small>{% endif %}</dd>
+      <dt>バージョン</dt><dd>Hoicco {{ info.version }}</dd>
+      <dt>Python</dt><dd>{{ info.python }}</dd>
+      <dt>ライブラリ</dt><dd><small>Bottle {{ info.bottle }} / Peewee {{ info.peewee }} / Jinja2 {{ info.jinja2 }}</small></dd>
+      <dt>Pillow</dt><dd>{% if info.pillow %}あり{% else %}<span class="pill warn">なし</span> <small>写真の縮小・位置情報削除・透かしが使えません</small>{% endif %}</dd>
+      <dt>メール送信</dt><dd>{% if info.smtp %}設定済み{% elif demo %}デモのため停止中{% else %}<span class="pill warn">未設定</span> <small>config.py の SMTP_HOST</small>{% endif %}</dd>
+      <dt>HTTPS</dt><dd>{% if info.https %}はい{% else %}<span class="pill warn">いいえ</span> <small>QR打刻のカメラが使えません</small>{% endif %}</dd>
+      <dt>データの場所</dt><dd><small>{{ info.data_dir }}</small></dd>
+      <dt>使用容量</dt><dd>DB {{ (info.db_size / 1048576)|round(1) }}MB・写真/添付 {{ (info.uploads_size / 1048576)|round(1) }}MB</dd>
+    </dl>
+    {% if info.secret_generated and not demo %}<p class="flash flash-info">config.py の SECRET_KEY が未設定のため、自動生成した鍵（data/secret.key）を使っています。</p>{% endif %}
+    {% if not info.base_url and not demo %}<p class="hint">config.py の BASE_URL を設定すると、通知メールにリンクが入ります。</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>バックアップ</h2>
+    <p class="hint">データベースをダウンロードします（写真・添付ファイルは data/uploads フォルダを別途コピーしてください）。</p>
+    <a class="btn-ghost" href="{{ url('/admin/system/backup') }}">データベースをダウンロード</a>
+  </section>
+  <section class="panel">
+    <h2>定期処理（任意）</h2>
+    <p class="hint">サーバのcronに <code>python3 scripts/cron.py</code> を登録すると、予約公開のお知らせ通知・前日の持ち物通知・メールの一括送信・古いログの掃除を行います。CGIのレンタルサーバでも、多くはcron設定画面から登録できます。</p>
+  </section>
+</div>
+</div>
+{% endblock %}

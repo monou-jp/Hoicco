@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block gcontent %}
+{{ page_head('与薬の依頼', back=url('/contact')) }}
+<p class="hint">{{ T.facility }}では、医師が処方したお薬のみお預かりします。1回分ずつ、袋に名前を書いてお渡しください。</p>
+<form method="post" enctype="multipart/form-data" action="{{ url('/contact/medication') }}" class="panel">
+  {{ csrf() }}<input type="hidden" name="child_id" value="{{ child.id }}">
+  <p><strong>{{ child.name }}</strong></p>
+  <div class="form-grid">
+    <div class="field"><label for="f-date">日付</label><input id="f-date" type="date" name="date" value="{{ today.isoformat() }}" min="{{ today.isoformat() }}" required></div>
+    <div class="field"><label for="f-date_to">最終日（続けて飲む場合・最長2週間）</label><input id="f-date_to" type="date" name="date_to" min="{{ today.isoformat() }}"></div>
+    <div class="field"><label for="f-medicine">お薬の名前<span class="req">必須</span></label><input id="f-medicine" name="medicine" value="{{ last.medicine if last }}" required></div>
+    <div class="field"><label for="f-dosage">1回の量</label><input id="f-dosage" name="dosage" value="{{ last.dosage if last }}" placeholder="例 1包、2.5ml"></div>
+    <div class="field"><label for="f-timing">飲ませる時間</label><input id="f-timing" name="timing" value="{{ last.timing if last }}" placeholder="例 昼食後"></div>
+    <div class="field"><label for="f-hospital">処方した医療機関</label><input id="f-hospital" name="hospital" value="{{ last.hospital if last }}"></div>
+  </div>
+  <div class="field"><label for="f-note">症状・連絡事項</label><textarea id="f-note" name="note" rows="2"></textarea></div>
+  <div class="field"><label for="f-files">お薬の説明書・お薬手帳の写真（任意）</label><input id="f-files" type="file" name="files" accept="image/*,.pdf"></div>
+  <label class="check"><input type="checkbox" name="agree" value="1" required><span>医師から処方されたお薬で、このお子さま本人に処方されたものです</span></label>
+  <button class="btn wide mt" type="submit">依頼を送る</button>
+</form>
+{% if recent %}
+<h2 class="section-title">これまでの依頼</h2>
+<ul class="list panel">
+  {% for m in recent %}
+  <li class="row between" style="{{ 'opacity:.55' if m.cancelled }}"><div><strong>{{ m.date|date }}</strong> {{ m.medicine }}<div class="list-meta">{{ m.child.name }}{% if m.cancelled %}<span class="pill">取り消し</span>{% elif m.given_at %}<span class="pill ok">与薬済み {{ m.given_at|time }}</span>{% elif m.received_at %}<span class="pill">受け取り済み</span>{% else %}<span class="pill">依頼中</span>{% endif %}</div></div>
+    {% if not m.cancelled and not m.given_at and m.date >= today %}<form method="post" action="{{ url('/contact/medication/%d/cancel' % m.id) }}">{{ csrf() }}<button class="btn-quiet small" type="submit">取り消す</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

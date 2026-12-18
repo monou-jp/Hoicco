@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty with context %}
+{% from "_icons.html" import icon %}
+{% macro body() %}
+{% call page_head('お知らせ') %}{% if user.is_staff %}<a class="btn" href="{{ url('/announcements/new') }}">{{ icon('plus') }}お知らせを書く</a>{% endif %}{% endcall %}
+<nav class="tabs" aria-label="種類">
+  <a href="{{ url('/announcements') }}" class="{{ 'is-on' if not cat }}">すべて</a>
+  {% for c in categories %}<a href="{{ url('/announcements', category=c) }}" class="{{ 'is-on' if cat == c }}">{{ c }}</a>{% endfor %}
+</nav>
+{% if items %}
+<ul class="list panel flush">
+  {% for a in items %}
+  {% set scheduled = a.publish_at > now %}{% set expired = a.expire_at and a.expire_at < now %}
+  <li class="{{ 'unread' if user.is_guardian and a.id not in read }}">
+    <a class="list-link" href="{{ url('/announcements/%d' % a.id) }}">
+      <span class="grow">
+        <span class="list-title">{% if a.urgent %}<span class="pill alert">緊急</span> {% endif %}{{ a.title }}</span>
+        <span class="list-meta"><span>{{ a.category }}</span><span>{{ a.publish_at|dt }}</span>
+          {% if user.is_staff %}{% if scheduled %}<span class="pill warn">予約</span>{% elif expired %}<span class="pill">掲載終了</span>{% endif %}
+          {% if not a.all_classes %}<span>{% for t in a.targets %}{{ t.classroom.name }}{% if not loop.last %}・{% endif %}{% endfor %}</span>{% endif %}{% endif %}</span>
+      </span>{{ icon('right') }}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}{{ empty('お知らせはありません。') }}{% endif %}
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

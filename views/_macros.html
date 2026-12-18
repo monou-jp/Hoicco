@@ -1,0 +1,90 @@
+{% macro badge(n) -%}
+{% if n %}<span class="count" aria-label="{{ n }}件">{{ n if n < 100 else '99+' }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro field(label, name, value='', type='text', required=False, hint='', attrs='', id=None) -%}
+<div class="field">
+  <label for="{{ id or 'f-' ~ name }}">{{ label }}{% if required %}<span class="req">必須</span>{% endif %}</label>
+  {% if type == 'textarea' %}
+  <textarea id="{{ id or 'f-' ~ name }}" name="{{ name }}" rows="4" {{ 'required' if required }} {{ attrs|safe }}>{{ value or '' }}</textarea>
+  {% else %}
+  <input id="{{ id or 'f-' ~ name }}" type="{{ type }}" name="{{ name }}" value="{{ value if value is not none else '' }}" {{ 'required' if required }} {{ attrs|safe }}>
+  {% endif %}
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro select(label, name, options, value='', required=False, blank=None, hint='') -%}
+<div class="field">
+  <label for="f-{{ name }}">{{ label }}{% if required %}<span class="req">必須</span>{% endif %}</label>
+  <select id="f-{{ name }}" name="{{ name }}" {{ 'required' if required }}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {% for opt in options %}
+      {% if opt is string %}{% set v, l = opt, opt %}{% else %}{% set v, l = opt[0], opt[1] %}{% endif %}
+      <option value="{{ v }}" {{ 'selected' if v|string == value|string }}>{{ l }}</option>
+    {% endfor %}
+  </select>
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro check(label, name, checked=False, hint='') -%}
+<label class="check"><input type="checkbox" name="{{ name }}" value="1" {{ 'checked' if checked }}><span>{{ label }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span></label>
+{%- endmacro %}
+
+{% macro class_targets(classes, selected_ids, all_checked, name='classes') -%}
+<fieldset class="field targets" data-targets>
+  <legend>対象</legend>
+  <label class="check"><input type="checkbox" name="all_classes" value="1" {{ 'checked' if all_checked }} data-all><span>全体</span></label>
+  <div class="target-list">
+  {% for c in classes %}
+    <label class="chip-check c-{{ c.color }}"><input type="checkbox" name="{{ name }}" value="{{ c.id }}" {{ 'checked' if c.id in selected_ids }}><span>{{ c.name }}</span></label>
+  {% endfor %}
+  </div>
+</fieldset>
+{%- endmacro %}
+
+{% macro empty(text, action_url=None, action_label=None) -%}
+<div class="empty">
+  <p>{{ text }}</p>
+  {% if action_url %}<a class="btn" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro class_dot(c) -%}
+{% if c %}<span class="class-tag c-{{ c.color }}">{{ c.name }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro page_head(title, sub='', back=None) -%}
+<div class="page-head">
+  {% if back %}<a class="back" href="{{ back }}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg>戻る</a>{% endif %}
+  <div class="page-head-row">
+    <h1>{{ title }}</h1>
+    <div class="page-actions">{{ caller() if caller }}</div>
+  </div>
+  {% if sub %}<p class="page-sub">{{ sub }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro day_nav(base, d) -%}
+{% set prev = d - timedelta(days=1) %}{% set nxt = d + timedelta(days=1) %}
+<div class="day-nav">
+  <a class="icon-btn" href="{{ url(base, date=prev.isoformat(), **kwargs) }}" aria-label="前の日"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg></a>
+  <form method="get" action="{{ url(base) }}" class="day-nav-form">
+    {% for k, v in kwargs.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="date" name="date" value="{{ d.isoformat() }}" data-autosubmit aria-label="日付">
+  </form>
+  <a class="icon-btn" href="{{ url(base, date=nxt.isoformat(), **kwargs) }}" aria-label="次の日"><svg class="ic" viewBox="0 0 24 24"><use href="#i-right"/></svg></a>
+  {% if d != today %}<a class="btn-ghost small" href="{{ url(base, **kwargs) }}">今日</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro attachments(list) -%}
+{% if list %}
+<ul class="attach-list">
+  {% for a in list %}
+  <li><a href="{{ url('/files/' ~ a.id) }}" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24"><use href="#i-paperclip"/></svg>{{ a.filename }}</a><small>{{ (a.size / 1024)|round|int }}KB</small></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{%- endmacro %}

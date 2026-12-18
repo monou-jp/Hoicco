@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_notebook.html" import nb_view with context %}
+{% block gcontent %}
+<div class="row between">
+  <h1>{{ T.notebook }}</h1>
+  {% if T.notebook_home %}<a class="btn small" href="{{ url('/notebook/write', child=child.id) }}">今日の分を書く</a>{% endif %}
+</div>
+<form method="get" class="row" style="margin:.75rem 0">
+  <input type="hidden" name="child" value="{{ child.id }}">
+  <input type="date" name="date" value="{{ d.isoformat() }}" style="width:auto" data-autosubmit aria-label="日付">
+  <strong>{{ d|date }}</strong>
+</form>
+<div class="nb">
+  {% if T.notebook_home %}
+  <section class="nb-side home"><h3>おうちから{% if d >= today - timedelta(days=1) %}<a class="btn-quiet small" href="{{ url('/notebook/write', child=child.id, date=d.isoformat()) }}">書く・直す</a>{% endif %}</h3>{{ nb_view(home_schema, home) }}</section>
+  {% endif %}
+  <section class="nb-side facility"><h3>{{ T.facility }}から</h3>{{ nb_view(fac_schema, fac) }}</section>
+</div>
+{% if dates %}
+<h2 class="section-title">これまでの{{ T.notebook }}</h2>
+<div class="row">{% for x in dates %}<a class="pill {{ 'solid' if x == d }}" href="{{ url('/notebook', child=child.id, date=x.isoformat()) }}">{{ x.month }}/{{ x.day }}</a>{% endfor %}</div>
+{% endif %}
+{% endblock %}

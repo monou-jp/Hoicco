@@ -1,0 +1,119 @@
+{% from "_icons.html" import icon, sprite %}
+{% from "_macros.html" import badge with context %}
+<!doctype html>
+<html lang="ja" data-accent="{{ S.accent }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="hoicco-root" content="{{ url('') }}">
+<meta name="csrf-token" content="{{ csrf_value if csrf_value is defined else '' }}">
+<meta name="theme-color" content="#eef3f4">
+<title>{% block title %}{{ title or '' }}{% endblock %}{% if title %} | {% endif %}{{ S.facility_name }}</title>
+{% if CFG.USE_WEBFONTS %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+{% endif %}
+<link rel="stylesheet" href="{{ static('css/app.css') }}">
+<link rel="icon" href="{{ static('img/icon.svg') }}" type="image/svg+xml">
+{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% if user and user.is_staff %}app-staff{% elif user %}app-guardian{% else %}app-public{% endif %}{% endblock %}">
+{{ sprite() }}
+<a class="skip" href="#main">本文へ移動</a>
+{% if demo %}{% include "common/_demo_banner.html" %}{% endif %}
+
+{% block layout %}
+{% if user and user.is_staff %}
+<div class="shell">
+  <nav class="rail" aria-label="メインメニュー">
+    <a class="rail-brand" href="{{ url('/') }}">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">{{ S.facility_name }}</span>
+    </a>
+    {% set nav = [
+      ('/', 'home', '今日', None, True),
+      ('/board', 'board', '出欠ボード', None, True),
+      ('/contacts', 'mail', T.absence ~ (has_module('pickup') and '・' ~ T.pickup or ''), badges.contact, True),
+      ('/notebook', 'book', T.notebook, None, has_module('notebook')),
+      ('/nap', 'moon', '午睡チェック', None, has_module('nap')),
+      ('/health', 'heart', '健康・与薬' if has_module('medication') else '測定・健康', badges.medication, has_module('health') or has_module('medication')),
+      ('/announcements', 'megaphone', 'お知らせ', None, True),
+      ('/events', 'calendar', T.event ~ '予定', None, True),
+      ('/items', 'bag', '持ち物', None, has_module('items')),
+      ('/photos', 'camera', '写真', badges.orders, has_module('photos')),
+      ('/messages', 'chat', 'メッセージ', badges.messages, has_module('messages')),
+    ] %}
+    <ul class="rail-list">
+    {% for href, ic, label, count, on in nav if on %}
+      {% set active = (path == href) or (href != '/' and path.startswith(href)) %}
+      <li><a href="{{ url(href) }}" class="{{ 'is-active' if active }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{{ badge(count) }}</a></li>
+    {% endfor %}
+    </ul>
+    <p class="rail-heading">名簿と管理</p>
+    <ul class="rail-list">
+      <li><a href="{{ url('/children') }}" class="{{ 'is-active' if path.startswith('/children') }}">{{ icon('child') }}<span>{{ T.member }}名簿</span></a></li>
+      {% if user.is_admin %}
+      <li><a href="{{ url('/admin/classes') }}" class="{{ 'is-active' if path.startswith('/admin/classes') }}">{{ icon('board') }}<span>{{ T.group }}</span></a></li>
+      <li><a href="{{ url('/admin/users') }}" class="{{ 'is-active' if path.startswith('/admin/users') }}">{{ icon('users') }}<span>アカウント</span></a></li>
+      {% if has_module('kiosk') %}<li><a href="{{ url('/admin/kiosk') }}" class="{{ 'is-active' if path.startswith('/admin/kiosk') }}">{{ icon('qr') }}<span>QR打刻</span></a></li>{% endif %}
+      <li><a href="{{ url('/admin/settings') }}" class="{{ 'is-active' if path.startswith('/admin/settings') or path.startswith('/admin/system') }}">{{ icon('settings') }}<span>設定</span></a></li>
+      {% endif %}
+    </ul>
+    <div class="rail-foot">
+      <a href="{{ url('/account') }}" class="rail-user">{{ user.name }}<small>{{ terms.ROLE_LABELS[user.role] }}</small></a>
+      <form method="post" action="{{ url('/logout') }}">{{ csrf() }}<button class="btn-ghost small" type="submit">{{ icon('logout') }}ログアウト</button></form>
+    </div>
+  </nav>
+  <div class="staff-main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" type="button" data-toggle-nav aria-label="メニューを開く">{{ icon('menu') }}</button>
+      <div class="topbar-date"><strong>{{ today.month }}月{{ today.day }}日</strong>（{{ weekdays[today.weekday()] }}）</div>
+      {% block topbar %}{% endblock %}
+    </header>
+    <main id="main" class="page {% block page_class %}{% endblock %}">
+      {% include "common/_flash.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% elif user %}
+<header class="g-header">
+  <a href="{{ url('/') }}" class="g-brand"><span class="brand-mark" aria-hidden="true"></span>{{ S.facility_name }}</a>
+  {% if kids and kids|length > 1 and not hide_kid_switch %}
+  <nav class="kid-switch" aria-label="お子さまの切り替え">
+    {% for k in kids %}<a href="{{ url(path, child=k.id) }}" class="kid-chip c-{{ k.classroom.color if k.classroom else 'sand' }} {{ 'is-on' if child and child.id == k.id }}">{{ k.name.split(' ')[-1] if ' ' in k.name else k.name }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+</header>
+<main id="main" class="g-page {% block g_page_class %}{% endblock %}">
+  {% include "common/_flash.html" %}
+  {% block gcontent %}{% endblock %}
+</main>
+<nav class="tabbar" aria-label="メインメニュー">
+  {% set tabs = [
+    ('/', 'home', 'ホーム', None),
+    ('/contact', 'mail', '連絡する', None),
+    ('/announcements', 'megaphone', 'お知らせ', badges.announcements),
+    ('/notebook' if has_module('notebook') else '/events', 'book' if has_module('notebook') else 'calendar', T.notebook if has_module('notebook') else '予定', badges.notebook if has_module('notebook') else None),
+    ('/menu', 'menu', 'メニュー', badges.messages),
+  ] %}
+  {% for href, ic, label, count in tabs %}
+  {% set active = (path == href) or (href != '/' and path.startswith(href)) %}
+  <a href="{{ url(href) }}" class="{{ 'is-active' if active }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{{ badge(count) }}</a>
+  {% endfor %}
+</nav>
+{% else %}
+<main id="main" class="public">
+  {% include "common/_flash.html" %}
+  {% block public %}{% endblock %}
+</main>
+{% endif %}
+{% endblock %}
+
+<script src="{{ static('js/app.js') }}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

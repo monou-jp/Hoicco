@@ -1,0 +1,15 @@
+name: 機能の提案 / Feature request
+description: こんな機能がほしい、使いにくい、など
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること / Problem
+      description: どんな施設（保育園・学童など）で、誰が、どんな場面で困っているか
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: こうなるとよい / Proposal

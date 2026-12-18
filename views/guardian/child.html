@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_contacts.html" import contacts_block with context %}
+{% block gcontent %}
+<h1>{{ child.name }}の情報</h1>
+<form method="post" action="{{ url('/children/me') }}" class="panel mt">
+  {{ csrf() }}<input type="hidden" name="child_id" value="{{ child.id }}">
+  <dl class="kv"><dt>{{ T.group }}</dt><dd>{{ child.classroom.name if child.classroom }}</dd>{% if child.birthday %}<dt>生年月日</dt><dd>{{ child.birthday|date_full }}</dd>{% endif %}</dl>
+  <div class="field"><label for="f-allergy">アレルギー</label><input id="f-allergy" name="allergy" value="{{ child.allergy }}"></div>
+  <div class="field"><label for="f-medical">既往歴・{{ T.facility }}に伝えたいこと</label><textarea id="f-medical" name="medical_notes" rows="3">{{ child.medical_notes }}</textarea></div>
+  <button class="btn" type="submit">保存する</button>
+</form>
+<div class="panel">
+  <h2>連絡先</h2>
+  {{ contacts_block(child, contacts) }}
+</div>
+{% endblock %}

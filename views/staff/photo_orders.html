@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{% call page_head('写真の注文：' ~ a.title, back=url('/photos/%d' % a.id)) %}
+  <a class="btn-ghost small" href="{{ url('/photos/%d/orders' % a.id, format='csv') }}">CSV</a>
+  <button class="btn-ghost small" type="button" data-print>印刷</button>
+{% endcall %}
+<div class="tally">
+  <div><b>{{ orders|rejectattr('status', 'equalto', 'cancelled')|list|length }}</b><span>注文</span></div>
+  <div><b class="num">{{ total|yen }}</b><span>合計</span></div>
+  <div><b class="num">{{ paid|yen }}</b><span>集金済み</span></div>
+  <div class="{{ 'is-alert' if total - paid }}"><b class="num">{{ (total - paid)|yen }}</b><span>未集金</span></div>
+</div>
+<div class="cols-2 mt">
+  <section class="panel flush">
+    <div class="panel-head"><h2>注文一覧</h2></div>
+    <table class="tbl">
+      <thead><tr><th>No.</th><th>{{ T.guardian }}</th><th>内容</th><th class="num">金額</th><th>状態</th></tr></thead>
+      <tbody>
+      {% for o in orders %}
+      <tr style="{{ 'opacity:.5' if o.status == 'cancelled' }}">
+        <td class="num">{{ o.id }}</td>
+        <td>{{ o.child.name if o.child }}<br><small>{{ o.user.name }}・{{ o.created_at|dt }}</small>{% if o.note %}<br><small>{{ o.note }}</small>{% endif %}</td>
+        <td><small>{% for it in o.items %}No.{{ it.photo.number }} {{ SIZES[it.size] }}×{{ it.qty }}{% if not loop.last %}、{% endif %}{% endfor %}</small></td>
+        <td class="num">{{ o.total|yen }}</td>
+        <td><form method="post" action="{{ url('/photos/orders/%d/status' % o.id) }}">{{ csrf() }}
+          <select name="status" data-autosubmit aria-label="状態">{% for k, v in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if o.status == k }}>{{ v }}</option>{% endfor %}</select></form></td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">注文はまだありません。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="panel">
+    <h2>写真店への発注用（写真番号×サイズ）</h2>
+    <table class="tbl compact mt">
+      <thead><tr><th>写真番号</th><th>サイズ</th><th class="num">枚数</th></tr></thead>
+      <tbody>{% for (no, size), qty in summary %}<tr><td class="num">{{ no }}</td><td>{{ SIZES[size] }}</td><td class="num">{{ qty }}</td></tr>{% else %}<tr><td colspan="3" class="muted">—</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

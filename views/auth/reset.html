@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block public %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div><h1>新しいパスワード</h1><small>{{ S.facility_name }}</small></div>
+  </div>
+  <form method="post" action="{{ url('/password/reset/' ~ token) }}">
+    {{ csrf() }}
+    {{ field('新しいパスワード（8文字以上）', 'new', type='password', required=True, attrs='autocomplete="new-password" minlength="8"') }}
+    {{ field('新しいパスワード（確認）', 'new2', type='password', required=True, attrs='autocomplete="new-password"') }}
+    <button class="btn wide" type="submit">パスワードを設定する</button>
+  </form>
+  <p class="hint mt">設定すると、ほかの端末のログインはすべて解除されます。</p>
+</div>
+{% endblock %}

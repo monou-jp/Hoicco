@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block gcontent %}
+{% for a in urgent %}
+<a class="urgent" href="{{ url('/announcements/%d' % a.id) }}" style="display:block;text-decoration:none;color:inherit">
+  <h2>{{ icon('alert') }}{{ a.title }}</h2>
+  <p class="mb0">{{ a.body|truncate(80) }}</p>
+</a>
+{% endfor %}
+
+<section class="today-card c-{{ child.classroom.color if child.classroom else 'sand' }}">
+  <div class="today-card-top">
+    <div class="grow">
+      <h1>{{ child.name }}</h1>
+      <span class="age">{{ child.classroom.name if child.classroom }}{% if child.age_text %}・{{ child.age_text }}{% endif %}</span>
+    </div>
+  </div>
+  <div class="status-line">
+    {% if notice and notice.kind == 'absent' %}
+      <span class="state-dot absent"></span><span>今日は<strong>欠席</strong>の連絡済みです</span>
+      {% if notice.confirmed_at %}<span class="pill ok">{{ T.facility }}確認済み</span>{% else %}<span class="pill">未確認</span>{% endif %}
+    {% elif att and att.checkout_at %}
+      <span class="state-dot"></span><span>{{ T.checkout }}</span><span class="t">{{ att.checkout_at|time }}</span>{% if att.checkout_person %}<span class="muted">{{ att.checkout_person }}</span>{% endif %}
+    {% elif att and att.checkin_at %}
+      <span class="state-dot in"></span><span>{{ T.checkin }}</span><span class="t">{{ att.checkin_at|time }}</span><span class="muted">{{ T.facility }}で過ごしています</span>
+    {% else %}
+      <span class="state-dot"></span><span>まだ{{ T.checkin }}の記録はありません</span>
+    {% endif %}
+  </div>
+  {% if notice and notice.kind != 'absent' %}
+  <div class="status-line"><span class="pill warn">{{ terms.ABSENCE_KINDS[notice.kind] }}</span><span>{{ notice.time }} {{ notice.reason }}</span>{% if notice.confirmed_at %}<span class="pill ok">確認済み</span>{% endif %}</div>
+  {% endif %}
+  {% if pickup %}
+  <div class="status-line">{{ icon('car') }}<span>今日の{{ T.pickup }}</span><span class="t">{{ pickup.time }}</span><span>{{ pickup.person }}</span>{% if pickup.confirmed_at %}<span class="pill ok">確認済み</span>{% endif %}</div>
+  {% endif %}
+</section>
+
+<div class="quick">
+  <a href="{{ url('/contact/absence', child=child.id) }}">{{ icon('mail') }}{{ T.absence }}</a>
+  {% if has_module('pickup') %}<a href="{{ url('/contact/pickup', child=child.id) }}">{{ icon('car') }}{{ T.pickup }}の変更</a>{% endif %}
+  {% if has_module('notebook') and T.notebook_home %}<a href="{{ url('/notebook/write', child=child.id) }}">{{ icon('book') }}{{ T.notebook }}を書く</a>
+  {% elif has_module('messages') %}<a href="{{ url('/messages/new', child=child.id) }}">{{ icon('chat') }}メッセージ</a>{% endif %}
+  {% if not has_module('pickup') %}<a href="{{ url('/events') }}">{{ icon('calendar') }}予定</a>{% endif %}
+</div>
+
+{% if nb %}
+<h2 class="section-title">{{ T.facility }}からの{{ T.notebook }} <a href="{{ url('/notebook', child=child.id) }}">ひらく</a></h2>
+<a href="{{ url('/notebook', child=child.id, date=nb.date.isoformat()) }}" class="panel" style="display:block;text-decoration:none;color:inherit">
+  <div class="list-meta">{{ nb.date|date }}{% if nb.author %}・{{ nb.author.name }}{% endif %}{% if not nb.read_at %}<span class="pill alert">新着</span>{% endif %}</div>
+  <p class="mb0">{{ nb.comment|truncate(90) }}</p>
+</a>
+{% endif %}
+
+{% if has_module('items') %}
+<h2 class="section-title">持ち物</h2>
+<div class="panel">
+  <h3>{% if now.hour >= 12 %}明日 {{ tomorrow|date }}{% else %}今日 {{ today|date }}{% endif %}</h3>
+  {% set its = items_tomorrow if now.hour >= 12 else items_today %}
+  {% if its %}
+  <ul class="items-list">{% for it in its %}<li><span class="box-check"></span><span class="grow">{{ it.title }}{% if it.detail %}<br><small>{{ it.detail }}</small>{% endif %}</span><span class="src">{{ it.source }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted mb0">特別な持ち物はありません。</p>{% endif %}
+</div>
+{% endif %}
+
+{% if unread %}
+<h2 class="section-title">新しいお知らせ <a href="{{ url('/announcements') }}">一覧</a></h2>
+<ul class="list panel">
+  {% for a in unread %}<li class="unread"><a class="list-link" href="{{ url('/announcements/%d' % a.id) }}"><span class="grow"><span class="list-title">{{ a.title }}</span><span class="list-meta">{{ a.category }}・{{ a.publish_at|dt }}</span></span></a></li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2 class="section-title">これからの予定 <a href="{{ url('/events') }}">カレンダー</a></h2>
+{% if upcoming %}
+<ul class="agenda panel">
+  {% for e in upcoming %}
+  <li><span class="when">{{ e.date.month }}/{{ e.date.day }}<small>{{ weekdays[e.date.weekday()] }}曜{% if e.date|relday %}・{{ e.date|relday }}{% endif %}</small></span>
+    <a class="list-link" href="{{ url('/events/%d' % e.id) }}"><span class="grow"><span class="list-title">{{ e.title }}</span><span class="list-meta">{% if e.kind != '行事' %}<span class="pill">{{ e.kind }}</span>{% endif %}{{ e.start_time }}{% if e.signup %}<span class="pill warn">参加申込</span>{% endif %}</span></span></a></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted">3週間以内の予定はありません。</p>{% endif %}
+{% endblock %}

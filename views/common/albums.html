@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty with context %}
+{% from "_icons.html" import icon %}
+{% macro body() %}
+{% call page_head('写真') %}{% if user.is_staff %}<a class="btn" href="{{ url('/photos/new') }}">{{ icon('plus') }}アルバムを作る</a>{% endif %}{% endcall %}
+{% if items %}
+<div class="albums">
+  {% for a, cover, n in items %}
+  <a class="album" href="{{ url('/photos/%d' % a.id) }}">
+    <div class="album-cover" {% if cover %}style="background-image:url('{{ url('/photo/%d/thumb' % cover.id) }}')"{% endif %}>
+      {% if user.is_staff and not a.is_published %}<span class="pill solid">非公開</span>{% elif a.for_sale %}<span class="pill warn">注文受付{% if a.order_deadline %} 〆{{ a.order_deadline.month }}/{{ a.order_deadline.day }}{% endif %}</span>{% endif %}
+    </div>
+    <h3>{{ a.title }}</h3>
+    <div class="list-meta"><span>{{ n }}枚</span>{% if a.taken_on %}<span>{{ a.taken_on|date }}</span>{% endif %}{% if a.publish_until %}<span>{{ a.publish_until.month }}/{{ a.publish_until.day }}まで公開</span>{% endif %}</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}{{ empty('公開中のアルバムはありません。' if user.is_guardian else 'アルバムはまだありません。', url('/photos/new') if user.is_staff else None, 'アルバムを作る') }}{% endif %}
+{% if my_orders %}
+<h2 class="section-title">注文履歴</h2>
+<ul class="list panel">{% for o in my_orders %}<li class="row between"><a href="{{ url('/photos/%d' % o.album_id) }}">{{ o.album.title }}</a><span>{{ o.total|yen }} <span class="pill {{ 'ok' if o.status in ('paid','delivered') }}">{{ STATUS[o.status] }}</span></span></li>{% endfor %}</ul>
+{% endif %}
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

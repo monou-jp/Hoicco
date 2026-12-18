@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block public %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div><h1>パスワードの再設定</h1><small>{{ S.facility_name }}</small></div>
+  </div>
+  {% if can_mail %}
+  <p>アカウントに登録したメールアドレスを入力してください。再設定用のURLをお送りします（1時間有効）。</p>
+  <form method="post" action="{{ url('/password/forgot') }}">
+    {{ csrf() }}
+    {{ field('メールアドレス', 'email', type='email', required=True, attrs='autocomplete="email" autocapitalize="off"') }}
+    <button class="btn wide" type="submit">再設定のメールを送る</button>
+  </form>
+  <p class="hint mt">メールアドレスを登録していない場合や、メールが届かない場合は{{ T.facility }}にご連絡ください。{{ T.staff }}が仮パスワードを発行します。</p>
+  {% else %}
+  <p>この{{ T.facility }}では、メールでの再設定を使っていません。{{ T.facility }}にご連絡ください。{{ T.staff }}が仮パスワードを発行します。{% if S.phone %}（{{ S.phone }}）{% endif %}</p>
+  {% endif %}
+  <p class="hint mt"><a href="{{ url('/login') }}">ログイン画面に戻る</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, select, check with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head(title, back=url('/children/%d' % c.id) if c else url('/children')) }}
+<form method="post" class="panel" action="{{ url('/children/%d/edit' % c.id) if c else url('/children/new') }}">
+  {{ csrf() }}
+  <div class="form-grid">
+    {{ field('名前', 'name', c.name if c, required=True, hint='姓と名の間にスペースを入れると、保護者画面では名だけを表示します') }}
+    {{ field('ふりがな', 'kana', c.kana if c) }}
+    {{ field('生年月日', 'birthday', c.birthday.isoformat() if c and c.birthday else '', type='date') }}
+    {{ select('性別', 'gender', ['', '男', '女', 'その他'], c.gender if c else '') }}
+    <div class="field"><label for="f-classroom">{{ T.group }}</label><select id="f-classroom" name="classroom"><option value="">未設定</option>{% for r in classes %}<option value="{{ r.id }}" {{ 'selected' if c and c.classroom_id == r.id }}>{{ r.name }}</option>{% endfor %}</select></div>
+    {{ field('入園（入所）日', 'enrolled_on', c.enrolled_on.isoformat() if c and c.enrolled_on else '', type='date') }}
+  </div>
+  <h2 class="mt">健康・配慮</h2>
+  <div class="form-grid mt">
+    {{ field('アレルギー', 'allergy', c.allergy if c, hint='例 卵、乳。出欠ボードや連絡帳に赤く表示されます') }}
+    {{ field('アレルギーの対応', 'allergy_action', c.allergy_action if c, hint='例 除去食。エピペンあり（職員室）') }}
+  </div>
+  {{ field('既往歴・配慮事項（' ~ T.guardian ~ 'も見られます）', 'medical_notes', c.medical_notes if c, type='textarea') }}
+  {{ field('職員メモ（発達・家庭の状況など。' ~ T.guardian ~ 'には見えません）', 'staff_notes', c.staff_notes if c, type='textarea') }}
+  {{ check('写真をアルバムに載せてよい', 'photo_ok', c.photo_ok if c else True) }}
+  <div class="form-actions"><button class="btn" type="submit">保存する</button></div>
+</form>
+{% endblock %}

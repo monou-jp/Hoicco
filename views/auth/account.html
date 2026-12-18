@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, check, page_head with context %}
+{% macro body() %}
+{{ page_head('アカウント') }}
+<form method="post" action="{{ url('/account') }}" class="panel">
+  {{ csrf() }}
+  <div class="form-grid">
+    {{ field('お名前', 'name', user.name, required=True) }}
+    {{ field('ログインID', 'login_id_view', user.login_id, attrs='disabled') }}
+    {{ field('メールアドレス', 'email', user.email, type='email') }}
+    {{ field('電話番号', 'phone', user.phone, type='tel') }}
+  </div>
+  <fieldset class="field">
+    <legend>メールで受け取る通知</legend>
+    {{ check('お知らせ・メッセージの返信', 'notify_email', user.notify_email) }}
+    {% if user.is_guardian %}
+    {{ check(T.checkin ~ '・' ~ T.checkout ~ 'の記録', 'notify_checkin', user.notify_checkin) }}
+    {% if has_module('items') %}{{ check('前日夕方の持ち物', 'notify_items', user.notify_items) }}{% endif %}
+    {% endif %}
+  </fieldset>
+  <div class="form-actions">
+    <button class="btn" type="submit">保存する</button>
+    <a class="btn-ghost" href="{{ url('/account/password') }}">パスワードを変更</a>
+  </div>
+</form>
+<div class="panel">
+  <h2>ログイン中の端末</h2>
+  <p class="muted">このアカウントは {{ session_count }} 台の端末（ブラウザ）でログインしています。スマホをなくしたときや、共用のパソコンでログアウトし忘れたときは、ほかの端末からまとめてログアウトできます。</p>
+  <form method="post" action="{{ url('/account/logout-all') }}" data-confirm="この端末以外のログインをすべて解除しますか？">{{ csrf() }}<button class="btn-ghost" type="submit" {{ 'disabled' if session_count <= 1 }}>ほかの端末からログアウト</button></form>
+</div>
+{% if user.is_guardian %}
+<div class="panel">
+  <h2>きょうだいを追加</h2>
+  <p class="muted">{{ T.facility }}から新しい招待コードを受け取ったら、ここから追加できます。</p>
+  <a class="btn-ghost" href="{{ url('/register') }}">招待コードを入力</a>
+</div>
+<form method="post" action="{{ url('/logout') }}" class="mt">{{ csrf() }}<button class="btn-ghost wide" type="submit">ログアウト</button></form>
+{% endif %}
+{% include "common/_source.html" %}
+{% endmacro %}
+{% block content %}<div class="narrow">{{ body() }}</div>{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

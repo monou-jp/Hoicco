@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block public %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div><h1>{{ S.facility_name }}</h1><small>{{ T.guardian }}・{{ T.staff }}の連絡システム</small></div>
+  </div>
+  <form method="post" action="{{ url('/login') }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ field('ログインID（またはメールアドレス）', 'login_id', required=True, attrs='autocomplete="username" autocapitalize="off"') }}
+    {{ field('パスワード', 'password', type='password', required=True, attrs='autocomplete="current-password"') }}
+    <button class="btn wide" type="submit">ログイン</button>
+  </form>
+  <p class="hint mt">はじめての{{ T.guardian }}の方は、{{ T.facility }}から配られた招待コードで <a href="{{ url('/register') }}">登録</a> してください。</p>
+  <p class="hint">{% if can_reset %}<a href="{{ url('/password/forgot') }}">パスワードを忘れた場合</a>{% else %}パスワードを忘れた場合は{{ T.facility }}にご連絡ください。{% endif %}</p>
+
+  {% if demo_users %}
+  <div class="demo-logins">
+    <p class="mb0"><strong>デモ用：ワンクリックでログイン</strong></p>
+    {% for d in demo_users %}
+    <form method="post" action="{{ url('/demo/login') }}">
+      {{ csrf() }}<input type="hidden" name="login_id" value="{{ d.login_id }}">
+      <button class="btn-ghost wide" type="submit"><span>{{ d.label }}<small>{{ d.note }}</small></span></button>
+    </form>
+    {% endfor %}
+    <p class="hint">ID / パスワードで入る場合: <code>admin</code> / <code>demo1234</code>（他のアカウントも同じパスワード）</p>
+  </div>
+  {% endif %}
+  {% include "common/_source.html" %}
+</div>
+{% endblock %}

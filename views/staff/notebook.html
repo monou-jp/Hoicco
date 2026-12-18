@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import day_nav with context %}
+{% from "_notebook.html" import nb_input with context %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head-row">
+    <h1>{{ T.notebook }}</h1>
+    <div class="page-actions">{{ day_nav('/notebook', d, **{'class': cid}) }}</div>
+  </div>
+  <p class="page-sub">{{ T.group }}全員分を一度に書けます。名前を押すと1人ずつのページに移ります。</p>
+</div>
+<nav class="class-filter" style="margin-bottom:1rem">{% for c in classes %}<a href="{{ url('/notebook', date=d.isoformat() if d != today else None, **{'class': c.id}) }}" class="c-{{ c.color }} {{ 'is-on' if cid == c.id|string }}">{{ c.name }}</a>{% endfor %}</nav>
+
+{% if kids %}
+<form method="post" action="{{ url('/notebook/bulk') }}">
+  {{ csrf() }}
+  <input type="hidden" name="date" value="{{ d.isoformat() }}">
+  <input type="hidden" name="class" value="{{ cid }}">
+  <div class="table-wrap">
+  <table class="tbl nb-grid">
+    <thead><tr><th>名前</th>{% if home_schema %}<th>おうちから</th>{% endif %}{% for f in fac_schema %}<th>{{ f.label }}</th>{% endfor %}<th>ようす・連絡</th></tr></thead>
+    <tbody>
+    {% for k in kids %}
+      {% set h = entries.get((k.id, 'home')) %}{% set e = entries.get((k.id, 'facility')) %}{% set a = att.get(k.id) %}
+      <tr>
+        <td><input type="hidden" name="child" value="{{ k.id }}">
+          <a href="{{ url('/notebook/%d' % k.id, date=d.isoformat()) }}"><strong>{{ k.name }}</strong></a>
+          <div class="list-meta">{% if a and a.status == 'absent' %}<span class="pill alert">欠席</span>{% elif a and a.checkin_at %}<span class="pill ok">{{ a.checkin_at|time }}</span>{% endif %}{% if e and e.read_at %}<span class="pill">既読</span>{% endif %}</div></td>
+        {% if home_schema %}
+        <td style="min-width:150px;white-space:normal">{% if h %}<small>{% for f in home_schema if h.data.get(f.key) %}{{ f.label }} {{ h.data[f.key] }}{% if not loop.last %}／{% endif %}{% endfor %}</small>{% if h.comment %}<br><span>{{ h.comment|truncate(40) }}</span>{% endif %}{% if not h.read_at %} <span class="pill alert">新着</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        {% endif %}
+        {% for f in fac_schema %}
+        <td>{{ nb_input(f, (e.data.get(f.key) if e else '') or (naps.get(k.id, '') if f.key == 'nap' else ''), name=f.key ~ '_' ~ k.id, compact=True) }}</td>
+        {% endfor %}
+        <td class="comment-cell"><textarea name="comment_{{ k.id }}" rows="2" aria-label="{{ k.name }}のようす" style="min-height:60px">{{ e.comment if e else '' }}</textarea></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="form-actions"><button class="btn" type="submit">まとめて保存</button><span class="hint">保存した{{ T.member }}の{{ T.guardian }}に通知します（メール通知を希望している方のみ）。</span></div>
+</form>
+{% else %}
+<div class="empty"><p>この{{ T.group }}には{{ T.member }}がいません。</p></div>
+{% endif %}
+{% endblock %}

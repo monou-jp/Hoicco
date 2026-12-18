@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+{% set interval = room.nap_interval if room else 10 %}
+<div class="page-head">
+  <div class="page-head-row">
+    <h1>午睡チェック</h1>
+    <div class="page-actions"><a class="btn-ghost small" href="{{ url('/nap/log', **{'class': room.id if room else ''}) }}">チェック表を見る・印刷</a></div>
+  </div>
+  <p class="page-sub">{% if room %}{{ room.name }}は <strong>{{ room.nap_interval }}分</strong> ごとにチェック。時間が来たカードは黄色、超えると赤になります。{% endif %}姿勢のボタンを押すと、その時刻のチェックとして記録します。</p>
+</div>
+<nav class="class-filter" style="margin-bottom:1rem">{% for c in classes %}<a href="{{ url('/nap', **{'class': c.id}) }}" class="c-{{ c.color }} {{ 'is-on' if room and room.id == c.id }}">{{ c.name }}</a>{% endfor %}</nav>
+{% if cards %}
+<div class="nap-grid" data-nap-grid>
+  {% for c in cards %}{% if c.here or c.sessions %}{% include "staff/_nap_card.html" with context %}{% endif %}{% endfor %}
+</div>
+{% set away = cards|rejectattr('here')|rejectattr('sessions')|list %}
+{% if away %}<p class="hint mt">{{ T.checkin }}していない{{ T.member }}: {% for c in away %}{{ c.child.name }}{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+{% else %}
+<div class="empty"><p>{{ T.group }}を選んでください。</p></div>
+{% endif %}
+{% endblock %}

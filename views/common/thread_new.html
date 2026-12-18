@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, check with context %}
+{% macro body() %}
+{{ page_head('新しいメッセージ', back=url('/messages')) }}
+<form method="post" enctype="multipart/form-data" action="{{ url('/messages/new') }}" class="panel" data-thread-form>
+  {{ csrf() }}
+  {% if user.is_guardian %}
+  {% if kids|length > 1 %}
+  <div class="field"><label for="f-child">お子さま</label><select id="f-child" name="child_id">{% for k in kids %}<option value="{{ k.id }}" {{ 'selected' if child and k.id == child.id }}>{{ k.name }}</option>{% endfor %}</select></div>
+  {% else %}<input type="hidden" name="child_id" value="{{ child.id if child else '' }}">{% endif %}
+  <fieldset class="seg"><legend>あて先</legend>
+    <label><input type="radio" name="to" value="class" {{ 'checked' if not consult }}><span>担任・{{ T.group }}の{{ T.teacher }}</span></label>
+    <label><input type="radio" name="to" value="director" {{ 'checked' if consult }} data-director><span>{{ S.director_label }}に相談</span></label>
+  </fieldset>
+  <div data-anon-wrap {% if not consult %}hidden{% endif %}>
+    {{ check('名前を出さずに相談する（匿名）', 'anonymous', hint=S.director_label ~ 'の画面にはお名前・お子さまの名前が表示されません。返信はこの画面に届きます（返信を届けるため、システム内部では送信者を記録しています）。') }}
+  </div>
+  {% else %}
+  <div class="field"><label for="f-child">あて先の{{ T.member }}（{{ T.guardian }}全員に届きます）</label>
+    <select id="f-child" name="child_id" required><option value="">選んでください</option>{% for k in kids %}<option value="{{ k.id }}" {{ 'selected' if pre and pre.id == k.id }}>{{ k.name }}（{{ k.classroom.name if k.classroom }}）</option>{% endfor %}</select></div>
+  {% endif %}
+  {{ field('件名', 'subject', required=True) }}
+  {{ field('本文', 'body', type='textarea', required=True, attrs='rows="7"') }}
+  <div class="field"><label for="f-files">添付（写真・PDFなど・任意）</label><input id="f-files" type="file" name="files" multiple></div>
+  <button class="btn" type="submit">送信する</button>
+</form>
+{% endmacro %}
+{% block content %}<div class="narrow">{{ body() }}</div>{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

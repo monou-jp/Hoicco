@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% set hide_kid_switch = True %}
+{% block gcontent %}
+{{ page_head(T.absence, back=url('/contact')) }}
+<form method="post" action="{{ url('/contact/absence') }}" class="panel" data-absence-form>
+  {{ csrf() }}
+  {% if kids|length > 1 %}
+  <fieldset class="seg"><legend>お子さま（きょうだいはまとめて連絡できます）</legend>
+    {% for k in kids %}<label><input type="checkbox" name="child_ids" value="{{ k.id }}" {{ 'checked' if k.id == child.id }}><span>{{ k.name }}</span></label>{% endfor %}
+  </fieldset>
+  {% else %}<input type="hidden" name="child_ids" value="{{ child.id }}"><p><strong>{{ child.name }}</strong>（{{ child.classroom.name if child.classroom }}）</p>{% endif %}
+
+  <fieldset class="seg"><legend>連絡の種類</legend>
+    {% for k, label in kinds.items() %}<label><input type="radio" name="kind" value="{{ k }}" {{ 'checked' if loop.first }} required><span>{{ label }}</span></label>{% endfor %}
+  </fieldset>
+
+  <div class="form-grid">
+    <div class="field"><label for="f-date">日付</label><input id="f-date" type="date" name="date" value="{{ d.isoformat() }}" min="{{ today.isoformat() }}" required></div>
+    <div class="field" data-show-kind="absent"><label for="f-date_to">最終日（続けて休む場合）</label><input id="f-date_to" type="date" name="date_to" min="{{ today.isoformat() }}"></div>
+    <div class="field" data-show-kind="late early" hidden><label for="f-time" data-time-label>時刻</label><input id="f-time" type="time" name="time"></div>
+  </div>
+
+  <fieldset class="seg"><legend>理由</legend>
+    {% for r in reasons %}<label><input type="radio" name="reason" value="{{ r }}" {{ 'checked' if loop.first }}><span>{{ r }}</span></label>{% endfor %}
+  </fieldset>
+  <div class="field" data-show-reason="体調不良 感染症（出席停止）"><label for="f-temperature">体温（わかれば）</label><input id="f-temperature" name="temperature" inputmode="decimal" placeholder="例 37.8" style="max-width:10rem"></div>
+  <div class="field"><label for="f-detail">くわしく（症状・連絡事項）</label><textarea id="f-detail" name="detail" rows="3" placeholder="例 昨夜から咳があり、病院を受診します。"></textarea></div>
+  <button class="btn wide" type="submit">連絡を送る</button>
+</form>
+{% endblock %}

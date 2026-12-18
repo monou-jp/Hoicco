@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block gcontent %}
+<div class="empty">
+  <p>まだお子さまが登録されていません。<br>{{ T.facility }}から配られた招待コードを入力してください。</p>
+  <a class="btn" href="{{ url('/register') }}">招待コードを入力</a>
+</div>
+{% endblock %}

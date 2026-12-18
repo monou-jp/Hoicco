@@ -1,0 +1,27 @@
+{% macro records_block(records, child, kinds, can_delete_all=False) %}
+<ul class="list">
+  {% for r in records %}
+  <li class="row between"><div><span class="pill">{{ r.kind }}</span> <strong>{{ r.name }}</strong><div class="list-meta">{% if r.date %}<span>{{ r.date|date_full }}</span>{% endif %}{% if r.note %}<span>{{ r.note }}</span>{% endif %}</div></div>
+    {% if can_delete_all or r.created_by_id == user.id %}<form method="post" action="{{ url('/health/record/%d/delete' % r.id) }}" data-confirm="この記録を削除しますか？">{{ csrf() }}<button class="btn-quiet small" type="submit">削除</button></form>{% endif %}</li>
+  {% else %}<li class="muted">記録はありません。</li>{% endfor %}
+</ul>
+<details class="more mt"><summary>記録を追加する</summary>
+<form method="post" action="{{ url('/health/child/%d/record' % child.id) }}" class="mt">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div class="field"><label for="hr-kind">種類</label><select id="hr-kind" name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="hr-name">名前</label><input id="hr-name" name="name" required placeholder="例 MR（麻しん風しん）1期"></div>
+    <div class="field"><label for="hr-date">日付</label><input id="hr-date" type="date" name="date"></div>
+    <div class="field"><label for="hr-note">メモ</label><input id="hr-note" name="note"></div>
+  </div>
+  <button class="btn-ghost" type="submit">追加</button>
+</form>
+</details>
+{% endmacro %}
+
+{% macro measure_table(rows, fields) %}
+<div class="table-wrap"><table class="tbl compact">
+  <thead><tr><th>日付</th>{% for k, (label, unit) in fields %}<th class="num">{{ label }}({{ unit }})</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.date|date_full }}</td>{% for k, lu in fields %}<td class="num">{{ r[k] if r[k] is not none else '' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ fields|length + 1 }}" class="muted">記録はありません。</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}

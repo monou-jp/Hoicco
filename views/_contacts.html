@@ -1,0 +1,35 @@
+{% macro contacts_block(child, contacts) %}
+{% for kind, label, hint in [('emergency', '緊急連絡先', '上から順に連絡します。旅行中などの一時的な連絡先は期間を入れてください。'), ('pickup', T.pickup ~ 'に来ることがある方', '祖父母・ファミリーサポートなど。ここに登録した方は' ~ T.pickup ~ '予定で選べます。')] if kind == 'emergency' or has_module('pickup') %}
+<h3 class="mt">{{ label }}</h3>
+<ul class="list">
+  {% for x in contacts if x.kind == kind %}
+  {% set temp = x.valid_from or x.valid_until %}
+  {% set expired = x.valid_until and x.valid_until < today %}
+  <li class="row between" style="{{ 'opacity:.5' if expired }}">
+    <div><strong>{{ x.name }}</strong>{% if x.relation %}（{{ x.relation }}）{% endif %}
+      <div class="list-meta">{% if x.phone %}<a href="tel:{{ x.phone }}">{{ x.phone }}</a>{% endif %}{% if x.note %}<span>{{ x.note }}</span>{% endif %}
+        {% if temp %}<span class="pill {{ 'warn' if not expired }}">一時 {{ x.valid_from|date if x.valid_from else '' }}〜{{ x.valid_until|date if x.valid_until else '' }}</span>{% endif %}</div></div>
+    <form method="post" action="{{ url('/children/contacts/%d/delete' % x.id) }}" data-confirm="削除しますか？">{{ csrf() }}<button class="btn-quiet small" type="submit">削除</button></form>
+  </li>
+  {% else %}<li class="muted">登録されていません。</li>{% endfor %}
+</ul>
+<details class="more"><summary>追加する</summary>
+  <form method="post" action="{{ url('/children/%d/contacts' % child.id) }}" class="mt">
+    {{ csrf() }}<input type="hidden" name="kind" value="{{ kind }}">
+    <div class="form-grid">
+      <div class="field"><label for="ct-name-{{ kind }}">名前</label><input id="ct-name-{{ kind }}" name="name" required></div>
+      <div class="field"><label for="ct-rel-{{ kind }}">続柄</label><input id="ct-rel-{{ kind }}" name="relation" placeholder="例 母、祖父"></div>
+      <div class="field"><label for="ct-tel-{{ kind }}">電話番号</label><input id="ct-tel-{{ kind }}" name="phone" type="tel"></div>
+      <div class="field"><label for="ct-note-{{ kind }}">メモ</label><input id="ct-note-{{ kind }}" name="note" placeholder="例 勤務先、平日昼のみ"></div>
+      {% if kind == 'emergency' %}
+      <div class="field"><label for="ct-from">一時的な連絡先：開始日</label><input id="ct-from" type="date" name="valid_from"></div>
+      <div class="field"><label for="ct-until">終了日</label><input id="ct-until" type="date" name="valid_until"></div>
+      <input type="hidden" name="priority" value="{{ 0 }}">
+      {% endif %}
+    </div>
+    <button class="btn-ghost" type="submit">追加</button>
+  </form>
+</details>
+<p class="hint">{{ hint }}</p>
+{% endfor %}
+{% endmacro %}

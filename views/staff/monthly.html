@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{% call page_head('月の出席簿', back=url('/board')) %}
+  <a class="btn-ghost small" href="{{ url('/board/monthly', month=prev_m, **{'class': cid}) }}">前の月</a>
+  <a class="btn-ghost small" href="{{ url('/board/monthly', month=next_m, **{'class': cid}) }}">次の月</a>
+  <a class="btn-ghost small" href="{{ url('/board/monthly', month=first.strftime('%Y-%m'), format='csv', **{'class': cid}) }}">CSV</a>
+  <button class="btn-ghost small" type="button" data-print>印刷</button>
+{% endcall %}
+<form method="get" class="row no-print" style="margin-bottom:1rem">
+  <input type="month" name="month" value="{{ first.strftime('%Y-%m') }}" style="width:auto" data-autosubmit aria-label="月">
+  <select name="class" style="width:auto" data-autosubmit aria-label="{{ T.group }}">
+    <option value="all">すべての{{ T.group }}</option>
+    {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if cid == c.id|string }}>{{ c.name }}</option>{% endfor %}
+  </select>
+</form>
+<h2 style="margin-bottom:.5rem">{{ first.year }}年{{ first.month }}月</h2>
+<div class="table-wrap">
+<table class="tbl compact">
+  <thead><tr><th>名前</th>{% for d in days %}<th class="num" style="{{ 'color:var(--alert)' if d.weekday() == 6 }}{{ 'color:#2e5ea8' if d.weekday() == 5 }}">{{ d.day }}<br><small>{{ weekdays[d.weekday()] }}</small></th>{% endfor %}<th class="num">出席</th><th class="num">欠席</th></tr></thead>
+  <tbody>
+  {% for k, cells, p, a in table %}
+  <tr><td class="nowrap">{{ k.name }}</td>{% for c in cells %}<td class="num" style="{{ 'color:var(--alert)' if c == '欠' }}">{{ c }}</td>{% endfor %}<td class="num">{{ p }}</td><td class="num">{{ a }}</td></tr>
+  {% else %}<tr><td colspan="{{ days|length + 3 }}" class="muted">対象の{{ T.member }}がいません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint">○出席　遅＝遅刻　早＝早退　欠＝欠席</p>
+{% endblock %}

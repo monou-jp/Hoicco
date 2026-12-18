@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, attachments, class_dot with context %}
+{% macro body() %}
+{% call page_head(t.subject, back=url('/messages')) %}
+  {% if user.is_staff %}<form method="post" action="{{ url('/messages/%d/close' % t.id) }}">{{ csrf() }}<button class="btn-ghost small" type="submit">{{ '対応中に戻す' if t.closed else '対応済みにする' }}</button></form>{% endif %}
+{% endcall %}
+<p class="list-meta" style="margin-top:-.5rem;margin-bottom:1rem">
+  {% if t.category == 'consult' %}<span class="pill warn">{{ S.director_label }}への相談{% if t.anonymous %}（匿名）{% endif %}</span>{% endif %}
+  {% if user.is_staff and not t.anonymous %}<span>{{ t.child.name if t.child }}</span>{{ class_dot(t.child.classroom if t.child) }}<span>{{ t.guardian.name if t.guardian }}</span>{% endif %}
+  {% if t.closed %}<span class="pill">対応済み</span>{% endif %}
+</p>
+<div class="chat">
+  {% for m in msgs %}
+  {% set mine = (m.from_staff == user.is_staff) %}
+  <div class="bubble {{ 'mine' if mine }}">
+    <div class="who">{% if m.from_staff %}{{ m.sender.name if m.sender else T.facility }}{% elif t.anonymous and user.is_staff %}匿名の{{ T.guardian }}{% else %}{{ m.sender.name if m.sender }}{% endif %}・{{ m.created_at|dt }}</div>
+    <div>{{ m.body|linkify }}</div>
+    {{ attachments(files[m.id]) }}
+  </div>
+  {% endfor %}
+</div>
+<form method="post" enctype="multipart/form-data" action="{{ url('/messages/%d' % t.id) }}" class="panel">
+  {{ csrf() }}
+  <div class="field"><label for="f-body">返信</label><textarea id="f-body" name="body" rows="4" required></textarea></div>
+  <div class="row between"><input type="file" name="files" multiple aria-label="添付ファイル"><button class="btn" type="submit">送信する</button></div>
+</form>
+{% if others %}
+<h2 class="section-title">この{{ T.member }}のほかのやりとり</h2>
+<ul class="list panel">{% for o in others %}<li><a href="{{ url('/messages/%d' % o.id) }}">{{ o.subject }}</a> <small>{{ o.last_at|dt }}</small></li>{% endfor %}</ul>
+{% endif %}
+{% endmacro %}
+{% block content %}<div class="narrow">{{ body() }}</div>{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block layout %}
+<main class="page" style="max-width:640px;margin:0 auto">
+  <p class="no-print"><button class="btn" type="button" data-print>印刷する</button></p>
+  <div class="article">
+    <h1>{{ S.facility_name }} 連絡システムへの登録のお願い</h1>
+    <p class="mt">{{ c.name }}さんの{{ T.guardian }}さま</p>
+    <p>{{ T.absence }}・お知らせ・{{ T.event }}予定{% if has_module('photos') %}・写真{% endif %}などを、スマートフォンから確認できます。下のQRコードを読み取るか、URLを開いて招待コードを入力してください。</p>
+    <div class="row mt" style="align-items:center;gap:1.5rem">
+      <div class="qr" data-qr="{{ request_base }}{{ url('/register', code=inv.code) }}" style="width:150px;height:150px"></div>
+      <div><p class="mb0">招待コード</p><p class="code-box" style="font-size:1.6rem">{{ inv.code[:4] }}-{{ inv.code[4:] }}</p><p class="hint">有効期限 {{ inv.expires_at|date_full }}</p></div>
+    </div>
+    <p class="mt"><small>{{ request_base }}{{ url('/register') }}</small></p>
+    <p class="hint">きょうだいがいる場合は、ログイン後「アカウント」→「招待コードを入力」から追加できます。わからないことは{{ T.facility }}までお問い合わせください。{% if S.phone %}（{{ S.phone }}）{% endif %}</p>
+  </div>
+</main>
+<script src="{{ static('vendor/qrcode.js') }}" defer></script>
+{% endblock %}

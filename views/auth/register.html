@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field with context %}
+{% block public %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div><h1>{{ T.guardian }}の登録</h1><small>{{ S.facility_name }}</small></div>
+  </div>
+  <form method="post" action="{{ url('/register') }}">
+    {{ csrf() }}
+    {{ field('招待コード', 'code', code, required=True, hint=T.facility ~ 'から配られた8文字のコードです', attrs='autocapitalize="characters" autocomplete="off"') }}
+    {% if not user %}
+    {{ field('お名前', 'name', required=True) }}
+    {{ field('続柄', 'relation', hint='例: 母、父、祖母') }}
+    {{ field('メールアドレス', 'email', type='email', hint='お知らせや返信の通知が届きます（任意）') }}
+    {{ field('電話番号', 'phone', type='tel') }}
+    {{ field('ログインID（4文字以上）', 'login_id', required=True, attrs='autocapitalize="off" autocomplete="username"') }}
+    {{ field('パスワード（8文字以上）', 'password', type='password', required=True, attrs='autocomplete="new-password" minlength="8"') }}
+    <button class="btn wide" type="submit">登録する</button>
+    <p class="hint mt">登録済みの方は <a href="{{ url('/login') }}">ログイン</a></p>
+    {% else %}
+    <p class="hint">ログイン中のアカウント（{{ user.name }}）に、きょうだいを追加します。</p>
+    <button class="btn wide" type="submit">追加する</button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

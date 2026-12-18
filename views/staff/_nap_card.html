@@ -1,0 +1,26 @@
+{% set k = c.child %}
+<div class="nap-card {{ 'sleeping' if c.cur }}" data-nap-card="{{ k.id }}" {% if c.cur %}data-last="{{ (c.last.checked_at if c.last else c.cur.started_at).isoformat() }}" data-interval="{{ interval }}"{% endif %}>
+  <div class="row between">
+    <div><div class="tag-kana">{{ k.kana }}</div><div class="tag-name">{{ k.name }}</div></div>
+    {% if c.cur %}<span class="pill solid">睡眠中 {{ c.cur.started_at|time }}〜</span>{% elif c.sessions %}<span class="pill ok">起床 {{ c.sessions[-1].ended_at|time }}</span>{% elif not c.here %}<span class="pill">在室なし</span>{% endif %}
+  </div>
+  {% if c.cur %}
+  <div class="nap-elapsed">最終チェック <strong class="t" data-since>{{ (c.last.checked_at if c.last else c.cur.started_at)|time }}</strong>（{{ positions[c.last.position] if c.last else '' }}）<span data-due-text></span></div>
+  <form method="post" action="{{ url('/nap/action') }}" data-nap-form>
+    {{ csrf() }}<input type="hidden" name="child_id" value="{{ k.id }}"><input type="hidden" name="action" value="check">
+    <div class="pos-buttons">
+      {% for key, label in positions.items() %}<button type="submit" name="position" value="{{ key }}" class="{{ key }}">{{ label }}</button>{% endfor %}
+    </div>
+  </form>
+  <div class="row" style="margin-top:.4rem">
+    <form method="post" action="{{ url('/nap/action') }}" data-nap-form class="grow">{{ csrf() }}<input type="hidden" name="child_id" value="{{ k.id }}"><button class="btn small wide" name="action" value="end" type="submit">起床</button></form>
+    <form method="post" action="{{ url('/nap/action') }}" data-nap-form>{{ csrf() }}<input type="hidden" name="child_id" value="{{ k.id }}"><button class="btn-quiet small" name="action" value="undo" type="submit">1つ戻す</button></form>
+  </div>
+  {% elif c.here or c.sessions %}
+  <form method="post" action="{{ url('/nap/action') }}" data-nap-form style="margin-top:.5rem">
+    {{ csrf() }}<input type="hidden" name="child_id" value="{{ k.id }}"><input type="hidden" name="position" value="up">
+    <button class="btn-ghost small wide" name="action" value="start" type="submit">入眠（仰向け）</button>
+  </form>
+  {% endif %}
+  {% if c.sessions %}<div class="nap-log">{% for s in c.sessions %}{{ s.started_at|time }}〜{{ s.ended_at|time if s.ended_at else '' }}（{{ s.checks|length }}回）{% if not loop.last %}、{% endif %}{% endfor %}</div>{% endif %}
+</div>

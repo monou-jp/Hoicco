@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, empty with context %}
+{% from "_icons.html" import icon %}
+{% macro body() %}
+{% call page_head(T.event ~ '予定') %}
+  <a class="icon-btn" href="{{ url('/events', month=prev_m.strftime('%Y-%m'), **{'class': query('class')}) }}" aria-label="前の月">{{ icon('left') }}</a>
+  <strong class="nowrap" style="font-family:var(--font-round);font-size:1.1rem">{{ first.year }}年{{ first.month }}月</strong>
+  <a class="icon-btn" href="{{ url('/events', month=next_m.strftime('%Y-%m'), **{'class': query('class')}) }}" aria-label="次の月">{{ icon('right') }}</a>
+  {% if first != today.replace(day=1) %}<a class="btn-ghost small" href="{{ url('/events') }}">今月</a>{% endif %}
+  {% if user.is_staff %}<a class="btn" href="{{ url('/events/new') }}">{{ icon('plus') }}追加</a>{% endif %}
+{% endcall %}
+{% if user.is_staff %}
+<nav class="class-filter" style="margin-bottom:1rem">
+  <a href="{{ url('/events', month=first.strftime('%Y-%m')) }}" class="all {{ 'is-on' if not query('class') }}">すべて</a>
+  {% for c in classes %}<a href="{{ url('/events', month=first.strftime('%Y-%m'), **{'class': c.id}) }}" class="c-{{ c.color }} {{ 'is-on' if query('class') == c.id|string }}">{{ c.name }}</a>{% endfor %}
+</nav>
+{% endif %}
+<table class="cal">
+  <thead><tr>{% for w in '日月火水木金土' %}<th scope="col">{{ w }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for week in weeks %}
+  <tr>
+    {% for d in week %}
+    {% set evs = by_day.get(d, []) %}
+    <td class="{{ 'other' if d.month != first.month }} {{ 'is-today' if d == today }} {{ 'sun' if d.weekday() == 6 }} {{ 'sat' if d.weekday() == 5 }} {{ 'holiday' if d in hol }} {{ 'has-ev' if evs }}">
+      {% if user.is_staff %}<a href="{{ url('/events/new', date=d.isoformat()) }}" class="d" aria-label="{{ d|date }}に追加">{{ d.day }}</a>{% else %}<span class="d">{{ d.day }}</span>{% endif %}
+      {% if d in hol %}<small style="font-size:.65rem;color:var(--alert)">{{ hol[d] }}</small>{% endif %}
+      {% for e in evs %}<a class="cal-ev k-{{ e.kind }}" href="{{ url('/events/%d' % e.id) }}" title="{{ e.title }}">{{ e.title }}</a>{% endfor %}
+    </td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 class="section-title">{{ first.month }}月の予定</h2>
+{% if month_events %}
+<ul class="agenda panel">
+  {% for e in month_events %}
+  <li><span class="when">{{ e.date.month }}/{{ e.date.day }}<small>{{ weekdays[e.date.weekday()] }}曜{% if e.end_date %}〜{{ e.end_date.month }}/{{ e.end_date.day }}{% endif %}</small></span>
+    <a class="list-link" href="{{ url('/events/%d' % e.id) }}"><span class="grow"><span class="list-title">{{ e.title }}</span>
+      <span class="list-meta">{% if e.kind != '行事' %}<span class="pill {{ 'alert' if e.kind == '休園' }}">{{ e.kind }}</span>{% endif %}{% if e.start_time %}<span>{{ e.start_time }}{% if e.end_time %}〜{{ e.end_time }}{% endif %}</span>{% endif %}{% if e.location %}<span>{{ e.location }}</span>{% endif %}{% if e.signup %}<span class="pill warn">申込{% if e.deadline %} 〆{{ e.deadline.month }}/{{ e.deadline.day }}{% endif %}</span>{% endif %}{% if e.items %}<span class="pill">持ち物あり</span>{% endif %}</span></span></a></li>
+  {% endfor %}
+</ul>
+{% else %}{{ empty('この月の予定はありません。') }}{% endif %}
+
+{% if ics %}
+<details class="more mt"><summary>スマホのカレンダーに予定を表示する</summary>
+  <p class="hint">下のURLをカレンダーアプリ（Googleカレンダー・iPhoneのカレンダーなど）の「URLで追加／照会するカレンダー」に登録すると、{{ T.facility }}の予定が自動で表示されます。このURLは他の人に教えないでください。</p>
+  <input type="text" readonly value="{{ request_base }}{{ url(ics) }}" data-select-all aria-label="カレンダー購読URL">
+</details>
+{% endif %}
+{% endmacro %}
+{% block content %}{{ body() }}{% endblock %}
+{% block gcontent %}{{ body() }}{% endblock %}

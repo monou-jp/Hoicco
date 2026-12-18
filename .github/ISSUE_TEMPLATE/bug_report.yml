@@ -1,0 +1,34 @@
+name: 不具合の報告 / Bug report
+description: 動作がおかしいときはこちら
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **お子さま・保護者の名前、写真、メールアドレスなどの個人情報は書かないでください。** スクリーンショットも個人情報が写っていないか確認してください。
+        セキュリティ上の問題は、この Issue ではなく [非公開の報告](https://github.com/monou-jp/Hoicco/security/advisories/new) からお願いします。
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか / What happened
+      description: 手順、期待した動き、実際の動き
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: 動作方式 / Runtime
+      options: [CGI（レンタルサーバ）, WSGI（waitress / gunicorn / mod_wsgi）, run_local.py, その他]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: バージョン / Versions
+      description: 管理 > 設定 の「システム情報」にある Hoicco・Python・ライブラリのバージョン
+  - type: textarea
+    id: log
+    attributes:
+      label: エラーログ / Error log
+      description: data/error.log の該当部分（個人情報は伏せてください）
+      render: text

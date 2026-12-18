@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block gcontent %}
+<h1>連絡する</h1>
+<p class="muted">{% if S.absence_deadline %}欠席・遅刻の連絡は、なるべく{{ S.absence_deadline }}までにお願いします。{% endif %}</p>
+<ul class="list panel flush menu-list">
+  <li><a href="{{ url('/contact/absence', child=child.id if child else None) }}">{{ icon('mail') }}<span class="grow"><strong>{{ T.absence }}</strong><br><small>欠席・遅刻・早退</small></span>{{ icon('right') }}</a></li>
+  {% if has_module('pickup') %}<li><a href="{{ url('/contact/pickup', child=child.id if child else None) }}">{{ icon('car') }}<span class="grow"><strong>{{ T.pickup }}の変更</strong><br><small>いつもと違う時間・人が{{ T.pickup }}に行くとき</small></span>{{ icon('right') }}</a></li>{% endif %}
+  {% if has_module('medication') %}<li><a href="{{ url('/contact/medication', child=child.id if child else None) }}">{{ icon('pill') }}<span class="grow"><strong>与薬の依頼</strong><br><small>{{ T.facility }}でお薬を飲ませてほしいとき</small></span>{{ icon('right') }}</a></li>{% endif %}
+  {% if has_module('notebook') and T.notebook_home %}<li><a href="{{ url('/notebook/write', child=child.id if child else None) }}">{{ icon('book') }}<span class="grow"><strong>{{ T.notebook }}を書く</strong><br><small>体温・朝のようす</small></span>{{ icon('right') }}</a></li>{% endif %}
+  {% if has_module('messages') %}<li><a href="{{ url('/messages/new', child=child.id if child else None) }}">{{ icon('chat') }}<span class="grow"><strong>メッセージ・相談</strong><br><small>{{ T.teacher }}や{{ S.director_label }}へ</small></span>{{ icon('right') }}</a></li>{% endif %}
+</ul>
+
+{% if recent %}
+<h2 class="section-title">最近の連絡</h2>
+<ul class="list panel">
+  {% for n in recent %}
+  <li class="row between" style="{{ 'opacity:.55' if n.cancelled }}">
+    <div class="grow">
+      <div class="list-title">{{ n.date|date }} {{ n.child.name }}</div>
+      <div class="list-meta"><span class="pill {{ 'alert' if n.kind == 'absent' else 'warn' }}">{{ terms.ABSENCE_KINDS[n.kind] }}</span>{% if n.time %}<span>{{ n.time }}</span>{% endif %}<span>{{ n.reason }}</span>
+        {% if n.cancelled %}<span class="pill">取り消し済み</span>{% elif n.confirmed_at %}<span class="pill ok">確認済み</span>{% else %}<span class="pill">未確認</span>{% endif %}</div>
+    </div>
+    {% if not n.cancelled and n.date >= today %}
+    <form method="post" action="{{ url('/contact/absence/%d/cancel' % n.id) }}" data-confirm="この連絡を取り消しますか？">{{ csrf() }}<button class="btn-quiet small" type="submit">取り消す</button></form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+
+{% if pick %}
+<h2 class="section-title">{{ T.pickup }}の予定</h2>
+<ul class="list panel">
+  {% for p in pick %}
+  <li class="row between" style="{{ 'opacity:.55' if p.cancelled }}">
+    <div class="grow"><div class="list-title">{{ p.date|date }} {{ p.time }} {{ p.person }}</div>
+      <div class="list-meta">{{ p.child.name }}{% if p.cancelled %}<span class="pill">取り消し済み</span>{% elif p.confirmed_at %}<span class="pill ok">確認済み</span>{% else %}<span class="pill">未確認</span>{% endif %}</div></div>
+    {% if not p.cancelled %}<form method="post" action="{{ url('/contact/pickup/%d/cancel' % p.id) }}" data-confirm="この予定を取り消しますか？">{{ csrf() }}<button class="btn-quiet small" type="submit">取り消す</button></form>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

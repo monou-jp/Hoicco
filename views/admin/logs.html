@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{{ page_head('設定') }}
+<nav class="tabs"><a href="{{ url('/admin/settings') }}">施設と機能</a><a href="{{ url('/admin/system/mail') }}">メール送信履歴</a><a href="{{ url('/admin/system/logs') }}" class="is-on">操作ログ</a></nav>
+<div class="table-wrap">
+<table class="tbl compact">
+  <thead><tr><th>日時</th><th>ユーザー</th><th>操作</th><th>対象</th><th>IP</th></tr></thead>
+  <tbody>{% for l in items %}<tr><td class="nowrap"><small>{{ l.created_at|dt }}</small></td><td>{{ l.user.name if l.user else '—' }}</td><td>{{ l.action }}</td><td><small>{{ l.target }} {{ l.detail }}</small></td><td><small>{{ '（非表示）' if hide_ip else l.ip }}</small></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">記録はありません。</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endblock %}

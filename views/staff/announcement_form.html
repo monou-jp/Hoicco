@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, select, check, class_targets, attachments with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head(title, back=url('/announcements/%d' % a.id) if a else url('/announcements')) }}
+<form method="post" enctype="multipart/form-data" class="panel" action="{{ url('/announcements/%d/edit' % a.id) if a else url('/announcements/new') }}">
+  {{ csrf() }}
+  {{ field('タイトル', 'title', a.title if a, required=True) }}
+  <div class="form-grid">
+    {{ select('種類', 'category', categories, a.category if a else 'お知らせ') }}
+    {{ field('公開日時', 'publish_at', (a.publish_at.strftime('%Y-%m-%dT%H:%M') if a else ''), type='datetime-local', hint='空欄ならすぐ公開。未来の日時なら予約公開') }}
+    {{ field('掲載終了', 'expire_at', (a.expire_at.strftime('%Y-%m-%dT%H:%M') if a and a.expire_at else ''), type='datetime-local', hint='空欄なら終了しません') }}
+  </div>
+  {{ field('本文', 'body', a.body if a, type='textarea', attrs='rows="10"') }}
+  {{ class_targets(classes, target_ids, (a.all_classes if a else True)) }}
+  <div class="field">
+    <label for="f-files">添付ファイル（PDF・画像など）</label>
+    <input id="f-files" type="file" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx">
+    {% if files %}<p class="hint">チェックしたファイルは削除します</p>
+    {% for f in files %}<label class="check"><input type="checkbox" name="delete_file" value="{{ f.id }}"><span>{{ f.filename }}</span></label>{% endfor %}{% endif %}
+  </div>
+  <fieldset class="field">
+    <legend>オプション</legend>
+    {{ check('既読を確認する', 'require_read', a.require_read if a else True, hint='ホームに既読率が表示され、未読の家庭に再通知できます') }}
+    {{ check('緊急のお知らせとして目立たせる', 'urgent', a.urgent if a else False, hint='保護者のホーム最上部に赤く表示し、メール通知を希望していない方にも送ります') }}
+    {% if not a %}{{ check('メールでも知らせる', 'notify', True) }}{% else %}{{ check('既読をリセットする（内容を大きく変えたとき）', 'reset_reads') }}{% endif %}
+  </fieldset>
+  <div class="form-actions"><button class="btn" type="submit">{{ '保存する' if a else '公開する' }}</button></div>
+</form>
+{% endblock %}

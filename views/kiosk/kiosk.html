@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body_class %}app-kiosk{% endblock %}
+{% block layout %}
+<main class="kiosk" data-kiosk data-token="{{ token }}" data-api="{{ url('/kiosk/api') }}">
+  <section class="kiosk-cam">
+    <video playsinline muted data-video aria-label="カメラの映像"></video>
+    <div class="frame" aria-hidden="true"></div>
+    <p data-cam-msg style="position:absolute;bottom:32px;left:0;right:0;text-align:center;opacity:.85">QRカードを枠の中にかざしてください</p>
+  </section>
+  <aside class="kiosk-side">
+    <div><div class="kiosk-clock" data-clock>--:--</div><div style="opacity:.7">{{ S.facility_name }}・{{ device.name }}</div></div>
+    <div class="kiosk-mode" role="group" aria-label="記録の種類">
+      <button type="button" data-mode="auto" class="is-on">自動</button>
+      <button type="button" data-mode="in">{{ T.checkin }}</button>
+      <button type="button" data-mode="out">{{ T.checkout }}</button>
+      <button type="button" data-open-list>名前で選ぶ</button>
+    </div>
+    <div class="kiosk-result" data-result aria-live="assertive"><div class="big">ようこそ</div><div>自動：{{ T.checkin }}前なら{{ T.checkin }}、{{ T.checkin }}中なら{{ T.checkout }}として記録します。</div></div>
+    <ul class="kiosk-log" data-log aria-label="記録の履歴"></ul>
+  </aside>
+  <dialog class="sheet" data-list-dialog style="color:var(--ink)">
+    <div class="sheet-head"><h2>名前で選ぶ</h2><button class="icon-btn" type="button" data-close aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+    <div class="sheet-body">
+      <div class="class-filter" data-list-classes>{% for c in classes %}<a href="#" data-cid="{{ c.id }}" class="c-{{ c.color }}">{{ c.name }}</a>{% endfor %}</div>
+      <div class="tags mt" data-list-kids></div>
+    </div>
+  </dialog>
+</main>
+<noscript><p style="padding:2rem">この画面にはJavaScriptが必要です。</p></noscript>
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/jsQR.js') }}" defer></script><script src="{{ static('js/kiosk.js') }}" defer></script>{% endblock %}

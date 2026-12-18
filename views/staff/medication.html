@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, day_nav, attachments, class_dot with context %}
+{% block content %}
+{% call page_head('与薬', sub='保護者からの与薬依頼です。お薬を受け取ったら「受け取り」、飲ませたら「与薬済み」を押してください。') %}
+  {{ day_nav('/health/medication', d) }}
+  {% if has_module('health') %}<a class="btn-ghost small" href="{{ url('/health') }}">身体測定</a>{% endif %}
+{% endcall %}
+{% if items %}
+<ul class="list panel flush">
+  {% for m in items %}
+  <li class="row between" style="{{ 'opacity:.5' if m.cancelled }}">
+    <div class="grow">
+      <div class="list-title">{{ m.child.name }} {{ class_dot(m.child.classroom) }} {% if m.cancelled %}<span class="pill">取り消し</span>{% endif %}</div>
+      <dl class="kv" style="margin:.3rem 0">
+        <dt>お薬</dt><dd>{{ m.medicine }}{% if m.dosage %}（{{ m.dosage }}）{% endif %}</dd>
+        <dt>時間</dt><dd>{{ m.timing or '—' }}</dd>
+        {% if m.hospital %}<dt>処方</dt><dd>{{ m.hospital }}</dd>{% endif %}
+        {% if m.note %}<dt>連絡</dt><dd>{{ m.note }}</dd>{% endif %}
+      </dl>
+      {{ attachments(files[m.id]) }}
+      <div class="list-meta">依頼 {{ m.requested_by.name if m.requested_by }}・{{ m.created_at|dt }}{% if m.received_at %}<span>受け取り {{ m.received_by.name if m.received_by }} {{ m.received_at|time }}</span>{% endif %}</div>
+    </div>
+    {% if not m.cancelled %}
+    <div class="stack" style="min-width:180px">
+      {% if m.given_at %}
+        <span class="pill ok">与薬済み {{ m.given_at|time }} {{ m.given_by.name if m.given_by }}</span>
+        {% if m.result_note %}<small>{{ m.result_note }}</small>{% endif %}
+        <form method="post" action="{{ url('/health/medication/%d/undo' % m.id) }}">{{ csrf() }}<button class="btn-quiet small" type="submit">取り消す</button></form>
+      {% else %}
+        {% if not m.received_at %}<form method="post" action="{{ url('/health/medication/%d/receive' % m.id) }}">{{ csrf() }}<button class="btn-ghost small wide" type="submit">お薬を受け取った</button></form>{% endif %}
+        <form method="post" action="{{ url('/health/medication/%d/give' % m.id) }}">{{ csrf() }}<input name="result_note" placeholder="メモ（任意）" aria-label="与薬メモ" style="min-height:36px;margin-bottom:.3rem"><button class="btn small wide" type="submit">与薬済みにする</button></form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<div class="empty"><p>{{ d|date }}の与薬依頼はありません。</p></div>{% endif %}
+{% endblock %}

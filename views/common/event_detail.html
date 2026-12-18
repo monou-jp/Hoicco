@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, class_dot with context %}
+{% macro info() %}
+<article class="article">
+  <div class="list-meta" style="margin-bottom:.3rem"><span class="pill {{ 'alert' if e.kind == '休園' }}">{{ e.kind }}</span>{% if user.is_staff %}{% if e.all_classes %}<span>全体</span>{% else %}{% for c in targets %}{{ class_dot(c) }}{% endfor %}{% endif %}{% endif %}</div>
+  <h1>{{ e.title }}</h1>
+  <dl class="kv mt">
+    <dt>日にち</dt><dd>{{ e.date|date_full }}{% if e.end_date %} 〜 {{ e.end_date|date }}{% endif %}</dd>
+    {% if e.start_time %}<dt>時間</dt><dd>{{ e.start_time }}{% if e.end_time %} 〜 {{ e.end_time }}{% endif %}</dd>{% endif %}
+    {% if e.location %}<dt>場所</dt><dd>{{ e.location }}</dd>{% endif %}
+    {% if e.signup %}<dt>申込</dt><dd>{% if e.deadline %}{{ e.deadline|date }}まで{% else %}受付中{% endif %}{% if e.capacity %}・定員{{ e.capacity }}人{% endif %}</dd>{% endif %}
+  </dl>
+  {% if e.description %}<div class="article-body">{{ e.description|linkify }}</div>{% endif %}
+  {% if e.items %}
+  <h3 class="mt">持ち物</h3>
+  <ul class="items-list">{% for line in e.items.splitlines() if line.strip() %}<li><span class="box-check"></span>{{ line }}</li>{% endfor %}</ul>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% block content %}
+{% call page_head(T.event, back=url('/events', month=e.date.strftime('%Y-%m'))) %}
+  <a class="btn-ghost small" href="{{ url('/events/%d/edit' % e.id) }}">編集</a>
+  <form method="post" action="{{ url('/events/%d/delete' % e.id) }}" data-confirm="この予定を削除しますか？申込の回答も消えます。">{{ csrf() }}<button class="btn-danger small" type="submit">削除</button></form>
+{% endcall %}
+<div class="cols-2">
+  {{ info() }}
+  {% if e.signup %}
+  <section class="panel">
+    <div class="panel-head"><h2>申込 {{ total }}人{% if e.capacity %} / {{ e.capacity }}{% endif %}</h2>
+      <div class="row"><a class="btn-ghost small" href="{{ url('/events/%d/signups.csv' % e.id) }}">CSV</a>
+      {% if not_answered %}<form method="post" action="{{ url('/events/%d/remind' % e.id) }}" data-confirm="未回答の家庭にメールで催促しますか？">{{ csrf() }}<button class="btn-ghost small" type="submit">未回答に催促</button></form>{% endif %}</div></div>
+    <table class="tbl compact">
+      <thead><tr><th>名前</th><th>回答</th><th class="num">人数</th><th>備考</th></tr></thead>
+      <tbody>
+      {% for s in signups %}<tr><td>{{ s.child.name }}</td><td>{% if s.attending %}<span class="pill ok">参加</span>{% else %}<span class="pill">不参加</span>{% endif %}</td><td class="num">{{ s.attendees if s.attending else '' }}</td><td>{{ s.note }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">まだ回答はありません。</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% if not_answered %}<p class="hint mt">未回答（{{ not_answered|length }}）: {% for c in not_answered %}{{ c.name }}{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block gcontent %}
+<a class="back" href="{{ url('/events', month=e.date.strftime('%Y-%m')) }}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg>予定一覧</a>
+{{ info() }}
+{% if e.signup %}
+<h2 class="section-title">参加の申込{% if e.capacity %}（残り{{ [e.capacity - total, 0]|max }}人）{% endif %}</h2>
+{% for k in targets_kids %}
+{% set s = mine.get(k.id) %}
+<form method="post" action="{{ url('/events/%d/signup' % e.id) }}" class="panel">
+  {{ csrf() }}<input type="hidden" name="child_id" value="{{ k.id }}">
+  <div class="row between"><strong>{{ k.name }}</strong>{% if s %}<span class="pill {{ 'ok' if s.attending }}">{{ '参加' if s.attending else '不参加' }}で回答済み</span>{% endif %}</div>
+  {% if open_ %}
+  <fieldset class="seg mt"><legend class="visually-hidden">参加・不参加</legend>
+    <label><input type="radio" name="attending" value="1" {{ 'checked' if not s or s.attending }}><span>参加する</span></label>
+    <label><input type="radio" name="attending" value="0" {{ 'checked' if s and not s.attending }}><span>参加しない</span></label>
+  </fieldset>
+  <div class="form-grid">
+    {% if e.max_attendees > 1 %}<div class="field"><label for="att-{{ k.id }}">参加人数（大人）</label><select id="att-{{ k.id }}" name="attendees">{% for n in range(1, e.max_attendees + 1) %}<option {{ 'selected' if s and s.attendees == n }}>{{ n }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="field"><label for="note-{{ k.id }}">備考</label><input id="note-{{ k.id }}" name="note" value="{{ s.note if s }}"></div>
+  </div>
+  <button class="btn" type="submit" {{ 'disabled' if full and not (s and s.attending) }}>{{ '回答を変更する' if s else '回答する' }}</button>
+  {% else %}<p class="muted mb0">受付は終了しました。</p>{% endif %}
+</form>
+{% endfor %}
+{% endif %}
+{% endblock %}

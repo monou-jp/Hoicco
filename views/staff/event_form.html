@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field, select, check, class_targets with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head(title, back=url('/events/%d' % e.id) if e else url('/events')) }}
+<form method="post" class="panel" action="{{ url('/events/%d/edit' % e.id) if e else url('/events/new') }}">
+  {{ csrf() }}
+  {{ field('タイトル', 'title', e.title if e, required=True, hint='例: 運動会、保育参観、個人面談') }}
+  <div class="form-grid">
+    {{ select('種類', 'kind', kinds, e.kind if e else '行事') }}
+    {{ field('日にち', 'date', d.isoformat(), type='date', required=True) }}
+    {{ field('最終日（複数日のとき）', 'end_date', e.end_date.isoformat() if e and e.end_date else '', type='date') }}
+    {{ field('開始', 'start_time', e.start_time if e, type='time') }}
+    {{ field('終了', 'end_time', e.end_time if e, type='time') }}
+    {{ field('場所', 'location', e.location if e) }}
+  </div>
+  {{ field('説明', 'description', e.description if e, type='textarea') }}
+  {{ field('持ち物（1行に1つ）', 'items', e.items if e, type='textarea', hint='保護者のホームの「持ち物」に、その日の分として表示されます') }}
+  {{ class_targets(classes, target_ids, (e.all_classes if e else True)) }}
+  <fieldset class="field">
+    <legend>参加申込</legend>
+    {{ check('保護者から参加・不参加の回答を受け付ける', 'signup', e.signup if e else False) }}
+    <div class="form-grid">
+      {{ field('締切日', 'deadline', e.deadline.isoformat() if e and e.deadline else '', type='date') }}
+      {{ field('定員（人数・0で制限なし）', 'capacity', e.capacity if e else 0, type='number', attrs='min="0"') }}
+      {{ field('1家庭の参加人数の上限', 'max_attendees', e.max_attendees if e else 2, type='number', attrs='min="1" max="10"') }}
+    </div>
+  </fieldset>
+  <div class="form-actions"><button class="btn" type="submit">保存する</button></div>
+</form>
+{% endblock %}

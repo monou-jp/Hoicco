@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, day_nav with context %}
+{% from "_notebook.html" import nb_view, nb_form with context %}
+{% block content %}
+{% call page_head(child.name ~ 'の' ~ T.notebook, back=url('/notebook', date=d.isoformat(), **{'class': child.classroom_id})) %}{{ day_nav('/notebook/%d' % child.id, d) }}{% endcall %}
+{% if child.allergy %}<div class="allergy-box" style="margin-bottom:1rem"><strong>アレルギー:</strong> {{ child.allergy }}{% if child.allergy_action %}（{{ child.allergy_action }}）{% endif %}</div>{% endif %}
+<div class="cols-2">
+  <div class="nb" style="grid-template-columns:1fr">
+    {% if home_schema %}<section class="nb-side home"><h3>おうちから</h3>{{ nb_view(home_schema, home) }}</section>{% endif %}
+    <section class="nb-side facility">
+      <h3>{{ T.facility }}から</h3>
+      <form method="post" action="{{ url('/notebook/%d' % child.id) }}">
+        {{ csrf() }}<input type="hidden" name="date" value="{{ d.isoformat() }}">
+        {{ nb_form(fac_schema, fac, nap) }}
+        <button class="btn" type="submit">保存する</button>
+        {% if fac and fac.read_at %}<span class="pill ok">{{ T.guardian }}既読 {{ fac.read_at|dt }}</span>{% endif %}
+      </form>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>これまで</h2>
+    <ul class="list">{% for h in history %}<li><a href="{{ url('/notebook/%d' % child.id, date=h.date.isoformat()) }}">{{ h.date|date }}</a> <small>{{ 'おうち' if h.side == 'home' else T.facility }}</small><div class="muted">{{ h.comment|truncate(50) }}</div></li>{% else %}<li class="muted">記録はありません。</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

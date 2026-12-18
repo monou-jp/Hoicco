@@ -1,0 +1,17 @@
+# 改行コードは LF に統一（CGI の index.cgi は CRLF だと動かない）
+* text=auto eol=lf
+index.cgi text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+.htaccess text eol=lf
+
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.webp binary
+*.pdf binary
+*.sqlite3 binary
+
+# GitHub の言語統計から同梱ライブラリを除く
+static/vendor/** linguist-vendored

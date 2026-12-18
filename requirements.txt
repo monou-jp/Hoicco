@@ -1,0 +1,8 @@
+# 必須（Python 3.8 以上）
+bottle>=0.12.25
+peewee>=3.14
+Jinja2>=3.1.4
+# 任意（強く推奨）：写真の縮小・位置情報(EXIF)の削除・販売用の透かし
+Pillow>=10.3
+# 任意：run_local.py / wsgi.py を複数同時アクセスに強くする
+# waitress>=3.0

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, class_dot, empty with context %}
+{% from "_icons.html" import icon %}
+{% block content %}
+{% call page_head(T.member ~ '名簿') %}
+  <a class="btn" href="{{ url('/children/new') }}">{{ icon('plus') }}登録</a>
+  {% if user.is_admin %}<a class="btn-ghost small" href="{{ url('/children/import') }}">CSV取り込み</a><a class="btn-ghost small" href="{{ url('/children/promote') }}">進級・クラス替え</a>{% endif %}
+  <a class="btn-ghost small" href="{{ url('/children', format='csv', **{'class': cid}) }}">CSV</a>
+  {% if has_module('kiosk') %}<a class="btn-ghost small" href="{{ url('/children/qr', **{'class': cid}) }}">{{ icon('qr') }}QRカード</a>{% endif %}
+{% endcall %}
+<form method="get" class="row" style="margin-bottom:1rem">
+  <select name="class" style="width:auto" data-autosubmit aria-label="{{ T.group }}"><option value="">すべての{{ T.group }}</option>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if cid == c.id|string }}>{{ c.name }}</option>{% endfor %}</select>
+  <input type="search" name="q" value="{{ kw }}" placeholder="名前・ふりがなで検索" style="width:auto;flex:1;max-width:280px">
+  <label class="check" style="margin:0"><input type="checkbox" name="left" value="1" {{ 'checked' if query('left') == '1' }} data-autosubmit><span>退園・退所した{{ T.member }}</span></label>
+</form>
+{% if kids %}
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>名前</th><th>{{ T.group }}</th><th>年齢</th><th>{{ T.guardian }}</th><th>配慮</th></tr></thead>
+  <tbody>
+  {% for k in kids %}
+  <tr>
+    <td><a href="{{ url('/children/%d' % k.id) }}"><strong>{{ k.name }}</strong></a><br><small>{{ k.kana }}</small></td>
+    <td>{{ class_dot(k.classroom) }}</td>
+    <td class="nowrap">{{ k.age_text }}</td>
+    <td>{% for g in links.get(k.id, []) %}{{ g.user.name }}{% if g.relation %}<small>（{{ g.relation }}）</small>{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}<span class="pill warn">未登録</span>{% endfor %}</td>
+    <td>{% if k.allergy %}<span class="pill alert">ア {{ k.allergy }}</span> {% endif %}{% if not k.photo_ok %}<span class="pill">写真NG</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint">{{ kids|length }}人</p>
+{% else %}{{ empty('該当する' ~ T.member ~ 'はいません。', url('/children/new'), T.member ~ 'を登録') }}{% endif %}
+{% endblock %}

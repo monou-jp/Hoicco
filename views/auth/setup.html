@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, check with context %}
+{% block public %}
+<div class="auth-card wide">
+  <div class="auth-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <div><h1>はじめての設定</h1><small>施設の情報と、管理者アカウントを作ります</small></div>
+  </div>
+  <form method="post" action="{{ url('/setup') }}">
+    {{ csrf() }}
+    {% if need_key %}{{ field('設定用の合言葉', 'setup_key', type='password', required=True, hint='config.py の SETUP_KEY に書いた文字列です', attrs='autocomplete="off"') }}{% endif %}
+    {{ field('施設名', 'facility_name', required=True, hint='例: ひまわり保育園') }}
+    <fieldset class="field">
+      <legend>施設のタイプ<span class="req">必須</span></legend>
+      <p class="hint" style="margin-top:0">画面の言葉（園児／生徒／利用者 など）と、最初に使う機能が切り替わります。あとから設定で変えられます。</p>
+      {% for key, t in types.items() %}
+      <label class="check"><input type="radio" name="facility_type" value="{{ key }}" {{ 'checked' if loop.first }}><span>{{ t.label }}<small>{{ t.member }}・{{ t.checkin }}／{{ t.checkout }}・{{ t.notebook }}</small></span></label>
+      {% endfor %}
+    </fieldset>
+    {{ check('サンプルのクラス（グループ）を作っておく', 'sample_classes', True) }}
+    <h2 class="mt">管理者アカウント</h2>
+    <div class="form-grid mt">
+      {{ field('お名前', 'admin_name', '園長', required=True) }}
+      {{ field('メールアドレス', 'email', type='email') }}
+      {{ field('ログインID', 'login_id', 'admin', required=True) }}
+      {{ field('パスワード（8文字以上）', 'password', type='password', required=True, attrs='autocomplete="new-password" minlength="8"') }}
+    </div>
+    <button class="btn wide" type="submit">設定してはじめる</button>
+  </form>
+</div>
+{% endblock %}

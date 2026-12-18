@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{% call page_head('QRカード', back=url('/children'), sub='印刷して切り取り、ラミネートしてお渡しください。玄関の端末（QR打刻）で読み取ると' ~ T.checkin ~ '・' ~ T.checkout ~ 'を記録します。') %}
+  <select style="width:auto" aria-label="{{ T.group }}" data-nav-select="{{ url('/children/qr') }}"><option value="">すべて</option>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if cid == c.id|string }}>{{ c.name }}</option>{% endfor %}</select>
+  <button class="btn" type="button" data-print>印刷</button>
+{% endcall %}
+<div class="qr-sheet">
+  {% for k in kids %}
+  <div class="qr-card"><div class="qr" data-qr="HOICCO:{{ k.qr_token }}"></div><div class="nm">{{ k.name }}</div><small>{{ k.classroom.name if k.classroom }}・{{ S.facility_name }}</small></div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/qrcode.js') }}" defer></script>{% endblock %}

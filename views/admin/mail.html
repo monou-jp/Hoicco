@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{{ page_head('設定') }}
+<nav class="tabs"><a href="{{ url('/admin/settings') }}">施設と機能</a><a href="{{ url('/admin/system/mail') }}" class="is-on">メール送信履歴</a><a href="{{ url('/admin/system/logs') }}">操作ログ</a></nav>
+<div class="row" style="margin-bottom:1rem">
+  {% if ready %}
+  <form method="post" action="{{ url('/admin/system/mail/flush') }}">{{ csrf() }}<button class="btn-ghost small" type="submit">送信待ち {{ pending }}通を今すぐ送る</button></form>
+  <form method="post" action="{{ url('/admin/system/mail/test') }}">{{ csrf() }}<button class="btn-ghost small" type="submit">自分にテストメール</button></form>
+  {% else %}<p class="flash flash-info mb0">{% if demo %}デモではメールを実際には送りません。どんな通知が出るかをここで確認できます。{% else %}SMTPが未設定のため、メールは送られず記録だけ残ります（config.py の SMTP_HOST・MAIL_FROM を設定してください）。{% endif %}</p>{% endif %}
+</div>
+<div class="table-wrap">
+<table class="tbl">
+  <thead><tr><th>日時</th><th>宛先</th><th>件名</th><th>状態</th></tr></thead>
+  <tbody>
+  {% for m in items %}
+  <tr><td class="nowrap"><small>{{ m.created_at|dt }}</small></td><td><small>{{ m.to_addr }}</small></td>
+    <td><details><summary>{{ m.subject }}</summary><pre style="white-space:pre-wrap;font:inherit;font-size:.85rem">{{ m.body }}</pre></details></td>
+    <td class="nowrap">{% if m.sent_at %}<span class="pill ok">送信 {{ m.sent_at|time }}</span>{% elif m.skipped %}<span class="pill">未送信（記録のみ）</span>{% elif m.tries >= 3 %}<span class="pill alert">失敗</span>{% else %}<span class="pill warn">送信待ち</span>{% endif %}{% if m.error %}<br><small>{{ m.error }}</small>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="muted">履歴はありません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

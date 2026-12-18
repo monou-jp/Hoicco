@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head('QR打刻の端末', sub='玄関に置くタブレットやスマホで使います。端末ごとにURLを発行し、そのURLを開くだけで打刻画面になります（職員のログインは不要）。') }}
+{% if new_url %}
+<div class="panel" style="border-color:var(--primary)">
+  <h2>発行した端末URL</h2>
+  <p class="hint">この画面を閉じると二度と表示されません。端末で開いて「ホーム画面に追加」してください。</p>
+  <input type="text" readonly value="{{ request_base }}{{ url(new_url) }}" data-select-all aria-label="端末URL">
+  <div class="qr mt" data-qr="{{ request_base }}{{ url(new_url) }}" style="width:180px;height:180px"></div>
+</div>
+{% endif %}
+{% if demo %}<div class="flash flash-info">デモ用の端末URL：<a href="{{ url('/kiosk/demo-kiosk') }}" target="_blank">{{ request_base }}{{ url('/kiosk/demo-kiosk') }}</a>（QRカードは名簿の「QRカード」から表示できます）</div>{% endif %}
+<div class="panel">
+  <form method="post" action="{{ url('/admin/kiosk') }}" class="row">{{ csrf() }}<input name="name" placeholder="端末の名前（例 玄関iPad）" style="flex:1;width:auto" aria-label="端末の名前"><button class="btn" type="submit">URLを発行</button></form>
+  <ul class="list mt">
+    {% for d in devices %}
+    <li class="row between" style="{{ 'opacity:.5' if not d.is_active }}"><div><strong>{{ d.name }}</strong><div class="list-meta"><span>発行 {{ d.created_at|dt }}</span><span>最終利用 {{ d.last_seen_at|dt if d.last_seen_at else 'なし' }}</span>{% if not d.is_active %}<span class="pill">無効</span>{% endif %}</div></div>
+      {% if d.is_active %}<form method="post" action="{{ url('/admin/kiosk/%d/revoke' % d.id) }}" data-confirm="この端末URLを無効にしますか？">{{ csrf() }}<button class="btn-danger small" type="submit">無効にする</button></form>{% endif %}</li>
+    {% else %}<li class="muted">端末はまだありません。</li>{% endfor %}
+  </ul>
+</div>
+<div class="panel">
+  <h2>使うときの注意</h2>
+  <ul>
+    <li>カメラを使うため、<strong>HTTPS（https://〜）でアクセスできる環境</strong>が必要です。院内LANなどHTTPのみの環境では「名前で選ぶ」で打刻してください。</li>
+    <li>QRカードは{{ T.member }}名簿の「QRカード」から印刷できます。紛失したら、その{{ T.member }}のページで作り直してください。</li>
+    <li>端末を紛失したときは、すぐにここで無効にしてください。</li>
+  </ul>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/qrcode.js') }}" defer></script>{% endblock %}

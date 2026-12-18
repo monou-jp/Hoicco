@@ -1,0 +1,37 @@
+{% macro nb_input(f, value='', name=None, compact=False) -%}
+{% set nm = name or f.key %}
+{% if f.type == 'select' %}
+<select name="{{ nm }}" id="nb-{{ nm }}" {% if compact %}aria-label="{{ f.label }}"{% endif %}>
+  <option value=""></option>
+  {% for o in f.options %}<option {{ 'selected' if o == value }}>{{ o }}</option>{% endfor %}
+</select>
+{% elif f.type == 'temp' %}
+<input name="{{ nm }}" id="nb-{{ nm }}" value="{{ value }}" inputmode="decimal" placeholder="36.5" {% if compact %}aria-label="{{ f.label }}" style="width:5.5em"{% endif %}>
+{% elif f.type == 'time' %}
+<input type="time" name="{{ nm }}" id="nb-{{ nm }}" value="{{ value }}" {% if compact %}aria-label="{{ f.label }}"{% endif %}>
+{% else %}
+<input name="{{ nm }}" id="nb-{{ nm }}" value="{{ value }}" placeholder="{{ f.hint or '' }}" {% if compact %}aria-label="{{ f.label }}"{% endif %}>
+{% endif %}
+{%- endmacro %}
+
+{% macro nb_view(schema, e) -%}
+{% if e %}
+<dl class="kv">
+  {% for f in schema if e.data.get(f.key) %}<dt>{{ f.label }}</dt><dd>{{ e.data[f.key] }}{% if f.type == 'temp' %}℃{% endif %}</dd>{% endfor %}
+</dl>
+{% if e.comment %}<div class="nb-comment">{{ e.comment|nl2br }}</div>{% endif %}
+<p class="hint">{{ e.author.name if e.author }}・{{ e.updated_at|dt }}{% if e.read_at %}・既読{% endif %}</p>
+{% else %}
+<p class="muted mb0">まだ書かれていません。</p>
+{% endif %}
+{%- endmacro %}
+
+{% macro nb_form(schema, e, nap='') -%}
+<div class="form-grid">
+{% for f in schema %}
+  <div class="field"><label for="nb-{{ f.key }}">{{ f.label }}{% if f.type == 'temp' %}（℃）{% endif %}</label>
+  {{ nb_input(f, (e.data.get(f.key) if e else '') or (nap if f.key == 'nap' else '')) }}</div>
+{% endfor %}
+</div>
+<div class="field"><label for="nb-comment">{{ 'ようす・連絡' }}</label><textarea id="nb-comment" name="comment" rows="5">{{ e.comment if e else '' }}</textarea></div>
+{%- endmacro %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_notebook.html" import nb_form with context %}
+{% from "_macros.html" import page_head with context %}
+{% block gcontent %}
+{{ page_head(T.notebook ~ 'を書く', back=url('/notebook', child=child.id)) }}
+<form method="post" action="{{ url('/notebook/write') }}" class="panel">
+  {{ csrf() }}
+  <input type="hidden" name="child_id" value="{{ child.id }}">
+  <p><strong>{{ child.name }}</strong>　{{ d|date }}</p>
+  <input type="hidden" name="date" value="{{ d.isoformat() }}">
+  {{ nb_form(home_schema, e) }}
+  <button class="btn wide" type="submit">送る</button>
+</form>
+{% endblock %}

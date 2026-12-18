@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block content %}
+{% call page_head('身体測定') %}
+  <input type="date" value="{{ d.isoformat() }}" style="width:auto" aria-label="測定日" data-nav-date="{{ url('/health', **{'class': cid}) }}">
+  {% if has_module('medication') %}<a class="btn-ghost small" href="{{ url('/health/medication') }}">与薬</a>{% endif %}
+{% endcall %}
+<nav class="class-filter" style="margin-bottom:1rem">{% for c in classes %}<a href="{{ url('/health', date=d.isoformat(), **{'class': c.id}) }}" class="c-{{ c.color }} {{ 'is-on' if cid == c.id|string }}">{{ c.name }}</a>{% endfor %}</nav>
+{% if kids %}
+<form method="post" action="{{ url('/health/measure') }}">
+  {{ csrf() }}<input type="hidden" name="date" value="{{ d.isoformat() }}"><input type="hidden" name="class" value="{{ cid }}">
+  <div class="table-wrap"><table class="tbl">
+    <thead><tr><th>名前</th>{% for k, (label, unit) in fields %}<th>{{ label }}（{{ unit }}）</th>{% endfor %}<th>前回</th><th></th></tr></thead>
+    <tbody>
+    {% for k in kids %}{% set m = cur.get(k.id) %}{% set p = prev.get(k.id) %}
+      <tr><td class="nowrap"><input type="hidden" name="child" value="{{ k.id }}">{{ k.name }}<br><small>{{ k.age_text }}</small></td>
+        {% for key, (label, unit) in fields %}<td><input name="{{ key }}_{{ k.id }}" value="{{ m[key] if m and m[key] is not none else '' }}" inputmode="decimal" style="width:6.5em" aria-label="{{ k.name }} {{ label }}"></td>{% endfor %}
+        <td class="muted nowrap"><small>{% if p %}{{ p.date.month }}/{{ p.date.day }} {% for key, (label, unit) in fields %}{{ p[key] if p[key] is not none else '-' }}{% if not loop.last %}/{% endif %}{% endfor %}{% endif %}</small></td>
+        <td><a class="btn-quiet small" href="{{ url('/health/child/%d' % k.id) }}">記録</a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="form-actions"><button class="btn" type="submit">保存する</button><span class="hint">空欄の{{ T.member }}は保存しません。</span></div>
+</form>
+{% else %}<div class="empty"><p>{{ T.group }}を選んでください。</p></div>{% endif %}
+{% endblock %}

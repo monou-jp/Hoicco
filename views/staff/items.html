@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, field with context %}
+{% block content %}
+{{ page_head('持ち物', sub=T.guardian ~ 'のホームには「曜日ごとの持ち物」「その日の' ~ T.event ~ 'の持ち物」「個別のお願い」がまとめて表示されます。') }}
+<div class="cols-2">
+  <div class="stack">
+    <section class="panel">
+      <h2>個別のお願い</h2>
+      <p class="hint">着替えの補充、おむつ、書類の提出など。{{ T.guardian }}が「用意しました」を押すと完了になります。</p>
+      <form method="post" action="{{ url('/items/requests') }}" class="mt">
+        {{ csrf() }}
+        <div class="field"><label for="req-kids">対象の{{ T.member }}（複数選択可）</label>
+          <select id="req-kids" name="child_ids" multiple size="6" required>
+            {% for k in kids %}<option value="{{ k.id }}">{{ k.name }}（{{ k.classroom.name if k.classroom }}）</option>{% endfor %}
+          </select><p class="hint">Ctrl（Macは⌘）を押しながらクリックで複数選択</p></div>
+        <div class="form-grid">
+          {{ field('お願いの内容', 'title', required=True, hint='例: 着替え（上下）の補充') }}
+          {{ field('期限', 'due_date', type='date') }}
+        </div>
+        {{ field('補足', 'note') }}
+        <button class="btn" type="submit">お願いを送る</button>
+      </form>
+    </section>
+    <section class="panel flush">
+      <div class="panel-head"><h2>未完了のお願い（{{ open_reqs|length }}）</h2></div>
+      <ul class="list">
+        {% for r in open_reqs %}
+        <li class="row between"><div class="grow"><div class="list-title">{{ r.child.name }}：{{ r.title }}</div><div class="list-meta">{{ r.note }}<span>{{ r.created_at|dt }}</span>{% if r.due_date %}<span class="pill {{ 'alert' if r.due_date < today else 'warn' }}">{{ r.due_date|date }}まで</span>{% endif %}</div></div>
+          <form method="post" action="{{ url('/items/requests/%d/done' % r.id) }}">{{ csrf() }}<button class="btn-ghost small" type="submit">完了にする</button></form></li>
+        {% else %}<li class="muted">ありません。</li>{% endfor %}
+      </ul>
+    </section>
+    {% if done_reqs %}<details class="more"><summary>完了したお願い</summary><ul class="list panel">{% for r in done_reqs %}<li>{{ r.child.name }}：{{ r.title }} <small>{{ r.done_at|dt }}</small></li>{% endfor %}</ul></details>{% endif %}
+  </div>
+
+  <section class="panel">
+    <h2>曜日ごとの持ち物</h2>
+    <table class="tbl compact mt">
+      <tbody>
+      {% for wd in range(6) %}
+        {% set rs = rules|selectattr('weekday', 'equalto', wd)|list %}
+        <tr><th>{{ weekdays[wd] }}</th><td>
+          {% for r in rs %}<div class="row between"><span>{{ r.title }}{% if r.classroom %} <span class="class-tag c-{{ r.classroom.color }}">{{ r.classroom.name }}</span>{% endif %}{% if r.detail %}<br><small>{{ r.detail }}</small>{% endif %}</span>
+            <form method="post" action="{{ url('/items/rules/%d/delete' % r.id) }}">{{ csrf() }}<button class="btn-quiet small" type="submit" aria-label="{{ r.title }}を削除">削除</button></form></div>
+          {% else %}<span class="muted">—</span>{% endfor %}
+        </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="{{ url('/items/rules') }}" class="mt">
+      {{ csrf() }}
+      <fieldset class="seg"><legend>曜日</legend>{% for wd in range(6) %}<label><input type="checkbox" name="weekday" value="{{ wd }}"><span>{{ weekdays[wd] }}</span></label>{% endfor %}</fieldset>
+      {{ field('持ち物', 'title', required=True, hint='例: お昼寝布団カバー') }}
+      {{ field('補足', 'detail', hint='例: 週末に持ち帰り、洗濯して持ってきてください') }}
+      <div class="field"><label for="f-classroom">対象</label><select id="f-classroom" name="classroom"><option value="">全体</option>{% for c in classes %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+      <button class="btn-ghost" type="submit">追加する</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

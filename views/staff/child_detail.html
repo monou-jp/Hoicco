@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, class_dot with context %}
+{% from "_contacts.html" import contacts_block with context %}
+{% from "_icons.html" import icon %}
+{% block content %}
+{% call page_head(c.name, back=url('/children')) %}
+  <a class="btn-ghost small" href="{{ url('/children/%d/edit' % c.id) }}">編集</a>
+  {% if has_module('notebook') %}<a class="btn-ghost small" href="{{ url('/notebook/%d' % c.id) }}">{{ T.notebook }}</a>{% endif %}
+  {% if has_module('health') %}<a class="btn-ghost small" href="{{ url('/health/child/%d' % c.id) }}">健康記録</a>{% endif %}
+  {% if has_module('messages') %}<a class="btn-ghost small" href="{{ url('/messages/new', child=c.id) }}">メッセージ</a>{% endif %}
+{% endcall %}
+<p class="list-meta" style="margin-top:-.6rem;margin-bottom:1rem">{{ c.kana }} {{ class_dot(c.classroom) }}{% if c.age_text %}<span>{{ c.age_text }}</span>{% endif %}{% if c.birthday %}<span>{{ c.birthday|date_full }}生まれ</span>{% endif %}{% if not c.is_active %}<span class="pill solid">退園・退所 {{ c.left_on|date if c.left_on }}</span>{% endif %}</p>
+<div class="cols-2">
+  <div class="stack">
+    <section class="panel">
+      <h2>健康・配慮</h2>
+      {% if c.allergy %}<div class="allergy-box mt"><strong>アレルギー:</strong> {{ c.allergy }}{% if c.allergy_action %}<br>{{ c.allergy_action }}{% endif %}</div>{% endif %}
+      <dl class="kv mt">
+        <dt>既往歴・配慮</dt><dd>{{ c.medical_notes|nl2br or '—' }}</dd>
+        <dt>写真掲載</dt><dd>{{ '可' if c.photo_ok else '不可' }}</dd>
+        <dt>直近30日</dt><dd>出席 {{ stats.present }}日・欠席 {{ stats.absent }}日</dd>
+      </dl>
+      {% if c.staff_notes %}<h3>職員メモ</h3><div class="nb-comment mt">{{ c.staff_notes|nl2br }}</div>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>連絡先</h2>
+      {{ contacts_block(c, contacts) }}
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel">
+      <h2>{{ T.guardian }}アカウント</h2>
+      <ul class="list mt">
+        {% for g in links %}
+        <li class="row between"><div><strong>{{ g.user.name }}</strong>{% if g.relation %}（{{ g.relation }}）{% endif %}<div class="list-meta"><span>ID {{ g.user.login_id }}</span>{% if g.user.email %}<span>{{ g.user.email }}</span>{% endif %}<span>最終ログイン {{ g.user.last_login_at|dt if g.user.last_login_at else 'なし' }}</span></div></div>
+          <form method="post" action="{{ url('/children/%d/guardian/%d/unlink' % (c.id, g.user.id)) }}" data-confirm="紐付けを外しますか？（アカウントは残ります）">{{ csrf() }}<button class="btn-quiet small" type="submit">外す</button></form></li>
+        {% else %}<li class="muted">まだ登録されていません。</li>{% endfor %}
+      </ul>
+      <h3 class="mt">招待コードで登録してもらう</h3>
+      <p class="hint">コードを{{ T.guardian }}に渡すと、スマホから自分でアカウントを作れます（30日間有効・1回限り）。</p>
+      {% for inv in invites %}<p class="row"><span class="code-box">{{ inv.code[:4] }}-{{ inv.code[4:] }}</span><small>{{ inv.relation }} {{ inv.expires_at|date }}まで</small><a class="btn-ghost small" href="{{ url('/children/%d/invite/%s/print' % (c.id, inv.code)) }}" target="_blank">{{ icon('printer') }}案内を印刷</a></p>{% endfor %}
+      <form method="post" action="{{ url('/children/%d/invite' % c.id) }}" class="row">{{ csrf() }}<input name="relation" placeholder="続柄（例 母）" style="width:auto;flex:1" aria-label="続柄"><button class="btn-ghost" type="submit">コードを発行</button></form>
+      <details class="more mt"><summary>職員がアカウントを作る・既存アカウントに紐付ける</summary>
+        <form method="post" action="{{ url('/children/%d/guardian' % c.id) }}" class="mt">
+          {{ csrf() }}
+          <div class="form-grid">
+            <div class="field"><label for="g-login">ログインID</label><input id="g-login" name="login_id" required><p class="hint">きょうだいの保護者など既存のIDを入れると紐付けだけ行います</p></div>
+            <div class="field"><label for="g-name">名前<span class="req">必須</span></label><input id="g-name" name="name" required><p class="hint">既存IDに紐付けるときは、確認のためそのアカウントの名前を入力</p></div>
+            <div class="field"><label for="g-rel">続柄</label><input id="g-rel" name="relation"></div>
+            <div class="field"><label for="g-mail">メール</label><input id="g-mail" type="email" name="email"></div>
+          </div>
+          <button class="btn-ghost" type="submit">作成・紐付け</button>
+        </form>
+      </details>
+    </section>
+    {% if has_module('kiosk') %}
+    <section class="panel">
+      <h2>QR打刻</h2>
+      <div class="row mt"><div class="qr" data-qr="HOICCO:{{ c.qr_token }}" style="width:110px;height:110px"></div>
+        <div><p class="hint">玄関の端末にかざすと{{ T.checkin }}・{{ T.checkout }}を記録します。</p>
+          <form method="post" action="{{ url('/children/%d/qr/reset' % c.id) }}" data-confirm="QRコードを作り直すと、配ったカードが使えなくなります。よろしいですか？">{{ csrf() }}<button class="btn-quiet small" type="submit">QRを作り直す（紛失時）</button></form></div></div>
+    </section>
+    {% endif %}
+    {% if user.is_admin %}
+    <section class="panel">
+      <h2>在籍</h2>
+      <div class="row mt">
+        <form method="post" action="{{ url('/children/%d/withdraw' % c.id) }}" data-confirm="{{ '退園（退所）扱いにしますか？' if c.is_active else '在籍に戻しますか？' }}">{{ csrf() }}<button class="btn-ghost small" type="submit">{{ '退園・退所にする' if c.is_active else '在籍に戻す' }}</button></form>
+        <form method="post" action="{{ url('/children/%d/delete' % c.id) }}" data-confirm="{{ c.name }}さんのすべての記録（出欠・連絡帳・健康など）を完全に削除します。元に戻せません。">{{ csrf() }}<button class="btn-danger small" type="submit">データを完全に削除</button></form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static('vendor/qrcode.js') }}" defer></script>{% endblock %}

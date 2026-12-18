@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_macros.html" import class_dot, empty with context %}
+{% from "_icons.html" import icon %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head-row">
+    <h1>今日のようす</h1>
+    <div class="page-actions">
+      <a class="btn" href="{{ url('/board') }}">{{ icon('board') }}出欠ボードを開く</a>
+    </div>
+  </div>
+  <p class="page-sub">{% if my_classes|length < 6 %}{% for c in my_classes %}{{ class_dot(c) }} {% endfor %}{% endif %}</p>
+</div>
+
+<div class="tally" role="list">
+  <div role="listitem"><b>{{ tally.total }}</b><span>在籍</span></div>
+  <div role="listitem"><b>{{ tally.present }}</b><span>{{ T.checkin }}中</span></div>
+  <div role="listitem" class="{{ 'is-alert' if tally.waiting and now.hour >= 10 }}"><b>{{ tally.waiting }}</b><span>未{{ T.checkin }}</span></div>
+  <div role="listitem"><b>{{ tally.absent }}</b><span>欠席</span></div>
+  <div role="listitem"><b>{{ tally.left }}</b><span>{{ T.checkout }}済み</span></div>
+</div>
+
+<div class="cols-2 mt">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>確認が必要な連絡</h2><a href="{{ url('/contacts') }}">すべて見る</a></div>
+      {% if pending_abs or pending_pick %}
+      <ul class="list">
+        {% for n in pending_abs %}
+        <li class="row between">
+          <div class="grow">
+            <div class="list-title">{{ n.child.name }} <span class="pill {{ 'alert' if n.kind == 'absent' else 'warn' }}">{{ terms.ABSENCE_KINDS[n.kind] }}</span></div>
+            <div class="list-meta"><span>{{ n.date|date }}{% if n.date|relday %}・{{ n.date|relday }}{% endif %}</span>{% if n.reason %}<span>{{ n.reason }}</span>{% endif %}{% if n.time %}<span>{{ n.time }}</span>{% endif %}{% if n.temperature %}<span>{{ n.temperature }}℃</span>{% endif %}</div>
+            {% if n.detail %}<p class="mb0">{{ n.detail }}</p>{% endif %}
+          </div>
+          <form method="post" action="{{ url('/contacts/absence/%d/confirm' % n.id) }}">{{ csrf() }}<input type="hidden" name="next" value="/"><button class="btn-ghost small" type="submit">{{ icon('check') }}確認</button></form>
+        </li>
+        {% endfor %}
+        {% for p in pending_pick %}
+        <li class="row between">
+          <div class="grow">
+            <div class="list-title">{{ p.child.name }} <span class="pill">{{ T.pickup }}変更</span></div>
+            <div class="list-meta"><span>{{ p.date|date }}</span><span>{{ p.time }}</span><span>{{ p.person }}{% if p.relation %}（{{ p.relation }}）{% endif %}</span></div>
+            {% if p.note %}<p class="mb0">{{ p.note }}</p>{% endif %}
+          </div>
+          <form method="post" action="{{ url('/contacts/pickup/%d/confirm' % p.id) }}">{{ csrf() }}<input type="hidden" name="next" value="/"><button class="btn-ghost small" type="submit">{{ icon('check') }}確認</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted mb0">未確認の連絡はありません。</p>
+      {% endif %}
+    </section>
+
+    {% if today_pickups %}
+    <section class="panel">
+      <div class="panel-head"><h2>今日の{{ T.pickup }}予定</h2></div>
+      <table class="tbl compact">
+        {% for p in today_pickups %}
+        <tr><td class="nowrap num">{{ p.time }}</td><td>{{ p.child.name }}</td><td>{{ p.person }}{% if p.relation %}（{{ p.relation }}）{% endif %}</td><td class="muted">{{ p.note }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+    {% endif %}
+
+    {% if waiting and tally.waiting < tally.total %}
+    <section class="panel">
+      <div class="panel-head"><h2>まだ{{ T.checkin }}していない{{ T.member }}</h2><a href="{{ url('/board') }}">ボードで記録</a></div>
+      <p class="mb0">{% for k in waiting %}<span class="class-tag c-{{ k.classroom.color if k.classroom else 'sand' }}" style="margin:0 .2rem .3rem 0">{{ k.name }}</span>{% endfor %}</p>
+      <p class="hint">欠席連絡のない{{ T.member }}です。連絡がない場合は{{ T.guardian }}に確認しましょう。</p>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head"><h2>今日の{{ T.event }}</h2><a href="{{ url('/events') }}">カレンダー</a></div>
+      {% if events_today %}
+      <ul class="list">{% for e in events_today %}<li><a class="list-link" href="{{ url('/events/%d' % e.id) }}"><span class="grow"><span class="list-title">{{ e.title }}</span><span class="list-meta">{{ e.start_time }}{% if e.end_time %}〜{{ e.end_time }}{% endif %} {{ e.location }}</span></span></a></li>{% endfor %}</ul>
+      {% else %}<p class="muted mb0">今日の予定はありません。</p>{% endif %}
+      {% if events_next %}
+      <p class="hint" style="margin-top:.75rem">この先1週間</p>
+      <ul class="list">{% for e in events_next %}<li><a class="list-link" href="{{ url('/events/%d' % e.id) }}"><span class="nowrap num">{{ e.date|date }}</span><span class="list-title">{{ e.title }}</span></a></li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    {% if allergy_kids %}
+    <section class="panel">
+      <div class="panel-head"><h2>アレルギーのある{{ T.member }}</h2></div>
+      <ul class="list">
+        {% for k in allergy_kids %}
+        <li><span class="list-title">{{ k.name }}</span> {{ class_dot(k.classroom) }}<div class="list-meta"><span class="pill alert">{{ k.allergy }}</span>{% if k.allergy_action %}<span>{{ k.allergy_action }}</span>{% endif %}</div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if meds %}
+    <section class="panel">
+      <div class="panel-head"><h2>今日の与薬</h2><a href="{{ url('/health/medication') }}">与薬記録</a></div>
+      <ul class="list">
+        {% for m in meds %}
+        <li class="row between"><div><span class="list-title">{{ m.child.name }}</span><div class="list-meta"><span>{{ m.medicine }}</span><span>{{ m.timing }}</span></div></div>
+          {% if m.given_at %}<span class="pill ok">済 {{ m.given_at|time }}</span>{% else %}<span class="pill warn">未</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if has_module('messages') %}
+    <section class="panel">
+      <div class="panel-head"><h2>未読のメッセージ</h2><a href="{{ url('/messages') }}">すべて</a></div>
+      {% if unread_threads %}
+      <ul class="list">{% for t in unread_threads %}<li class="unread"><a class="list-link" href="{{ url('/messages/%d' % t.id) }}"><span class="grow"><span class="list-title">{{ t.subject }}</span><span class="list-meta">{% if t.anonymous %}匿名の相談{% elif t.child %}{{ t.child.name }}{% endif %}<span>{{ t.last_at|dt }}</span></span></span></a></li>{% endfor %}</ul>
+      {% else %}<p class="muted mb0">未読はありません。</p>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if reads %}
+    <section class="panel">
+      <div class="panel-head"><h2>お知らせの既読</h2><a href="{{ url('/announcements') }}">お知らせ</a></div>
+      <ul class="list">
+        {% for a, n, total in reads %}
+        <li><a class="list-link" href="{{ url('/announcements/%d' % a.id) }}"><span class="grow"><span class="list-title">{{ a.title }}</span>
+          <span class="progress" style="margin-top:.35rem"><i style="width:{{ (n * 100 / total)|round|int if total else 0 }}%"></i></span>
+          <span class="list-meta">{{ n }} / {{ total }} 家庭が既読</span></span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

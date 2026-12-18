@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block gcontent %}
+<h1>持ち物</h1>
+{% set open = requests|selectattr('done_at', 'none')|list %}
+{% if open %}
+<h2 class="section-title">{{ T.facility }}からのお願い</h2>
+<ul class="list panel">
+  {% for r in open %}
+  <li class="row between"><div class="grow"><div class="list-title">{{ r.title }}</div><div class="list-meta">{{ r.note }}{% if r.due_date %}<span class="pill warn">{{ r.due_date|date }}まで</span>{% endif %}</div></div>
+    <form method="post" action="{{ url('/items/requests/%d/done' % r.id) }}">{{ csrf() }}<button class="btn small" type="submit">用意しました</button></form></li>
+  {% endfor %}
+</ul>
+{% endif %}
+<h2 class="section-title">これから1週間</h2>
+{% for d, its in week %}
+<div class="panel">
+  <h3>{{ d|date }}{% if d|relday %}　<span class="pill {{ 'solid' if d == today }}">{{ d|relday }}</span>{% endif %}</h3>
+  {% set its2 = its|rejectattr('request_id')|list %}
+  {% if its2 %}<ul class="items-list mt">{% for it in its2 %}<li><span class="box-check"></span><span class="grow">{{ it.title }}{% if it.detail %}<br><small>{{ it.detail }}</small>{% endif %}</span><span class="src">{{ it.source }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted mb0">特別な持ち物はありません。</p>{% endif %}
+</div>
+{% endfor %}
+{% set done = requests|rejectattr('done_at', 'none')|list %}
+{% if done %}<p class="hint mt">用意済み: {% for r in done %}{{ r.title }}{% if not loop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+{% endblock %}

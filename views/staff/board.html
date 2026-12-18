@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import day_nav with context %}
+{% from "_icons.html" import icon %}
+{% block content %}
+<div class="page-head">
+  <div class="page-head-row">
+    <h1>出欠ボード</h1>
+    <div class="page-actions">
+      {{ day_nav('/board', day, **({'class': class_id} if class_id else {})) }}
+      <a class="btn-ghost small" href="{{ url('/board/monthly', **({'class': class_id} if class_id and class_id != 'all' else {})) }}">月の出席簿</a>
+    </div>
+  </div>
+  <p class="page-sub">名札をタップして{{ T.checkin }}・{{ T.checkout }}を記録します。{% if day != today %}<strong>{{ day|date }}の記録を表示中</strong>{% endif %}</p>
+</div>
+
+<div class="board-toolbar">
+  <nav class="class-filter" aria-label="{{ T.group }}で絞り込み">
+    <a href="{{ url('/board', date=day.isoformat() if day != today else None, **{'class': 'all'}) }}" class="all {{ 'is-on' if class_id == 'all' }}">すべて</a>
+    {% for c in classes %}<a href="{{ url('/board', date=day.isoformat() if day != today else None, **{'class': c.id}) }}" class="c-{{ c.color }} {{ 'is-on' if class_id == c.id|string }}">{{ c.name }}</a>{% endfor %}
+  </nav>
+  <div class="legend grow" style="justify-content:flex-end">
+    <span><span class="state-dot"></span>未{{ T.checkin }} {{ counts.none }}</span>
+    <span><span class="state-dot in"></span>{{ T.checkin }}中 {{ counts['in'] }}</span>
+    <span><span class="state-dot"></span>{{ T.checkout }} {{ counts.out }}</span>
+    <span><span class="state-dot absent"></span>欠席 {{ counts.absent }}</span>
+  </div>
+</div>
+
+{% for c, rows in groups %}
+<section class="board-group">
+  <div class="board-group-head"><h2>{{ c.name if c else T.group ~ '未設定' }}</h2><span class="muted">{{ rows|length }}人</span></div>
+  <div class="tags">{% for r in rows %}{% include "staff/_tile.html" %}{% endfor %}</div>
+</section>
+{% else %}
+<div class="empty"><p>{{ T.member }}が登録されていません。</p><a class="btn" href="{{ url('/children/new') }}">{{ T.member }}を登録</a></div>
+{% endfor %}
+
+<dialog class="sheet" id="mark-sheet" aria-labelledby="mark-title">
+  <form method="post" action="{{ url('/board/mark') }}" data-mark-form>
+    {{ csrf() }}
+    <input type="hidden" name="child_id">
+    <input type="hidden" name="date" value="{{ day.isoformat() }}">
+    <input type="hidden" name="class" value="{{ class_id }}">
+    <div class="sheet-head">
+      <div><h2 id="mark-title" data-sheet-name></h2><p class="muted mb0">{{ day|date }}</p></div>
+      <button type="button" class="icon-btn" data-close aria-label="閉じる">{{ icon('x') }}</button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <label for="mark-person">送迎した人</label>
+        <input id="mark-person" name="person" list="mark-persons" placeholder="例: 母" autocomplete="off">
+        <datalist id="mark-persons"></datalist>
+      </div>
+      <div class="field">
+        <label for="mark-note">メモ（体調・連絡など）</label>
+        <input id="mark-note" name="note" autocomplete="off">
+      </div>
+      <div class="sheet-actions">
+        <button class="btn" name="action" value="in" type="submit">{{ T.checkin }}</button>
+        <button class="btn" name="action" value="out" type="submit">{{ T.checkout }}</button>
+        <button class="btn-danger" name="action" value="absent" type="submit">欠席にする</button>
+        <button class="btn-ghost" name="action" value="reset" type="submit">記録を消す</button>
+      </div>
+      <button class="btn-quiet wide mt" name="action" value="note" type="submit">メモだけ保存</button>
+      <p class="hint">送迎者は空欄でも記録できます。登録済みの{{ T.pickup }}可能者が候補に出ます。</p>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

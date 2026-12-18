@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import badge with context %}
+{% block gcontent %}
+<h1>メニュー</h1>
+<ul class="list panel flush menu-list mt">
+  <li><a href="{{ url('/events') }}">{{ icon('calendar') }}<span class="grow">{{ T.event }}予定・カレンダー</span></a></li>
+  {% if has_module('notebook') %}<li><a href="{{ url('/notebook') }}">{{ icon('book') }}<span class="grow">{{ T.notebook }}</span>{{ badge(badges.notebook) }}</a></li>{% endif %}
+  {% if has_module('photos') %}<li><a href="{{ url('/photos') }}">{{ icon('camera') }}<span class="grow">写真</span></a></li>{% endif %}
+  {% if has_module('messages') %}<li><a href="{{ url('/messages') }}">{{ icon('chat') }}<span class="grow">メッセージ・相談</span>{{ badge(badges.messages) }}</a></li>{% endif %}
+  {% if has_module('items') %}<li><a href="{{ url('/items') }}">{{ icon('bag') }}<span class="grow">持ち物</span></a></li>{% endif %}
+  {% if has_module('health') %}<li><a href="{{ url('/health') }}">{{ icon('chart') }}<span class="grow">{{ '身体測定・健康記録' if 'height' in T.measure_fields else '健康記録' }}</span></a></li>{% endif %}
+  {% if has_module('medication') %}<li><a href="{{ url('/contact/medication') }}">{{ icon('pill') }}<span class="grow">与薬の依頼</span></a></li>{% endif %}
+  <li><a href="{{ url('/children/me') }}">{{ icon('child') }}<span class="grow">{{ T.member }}の情報・緊急連絡先</span></a></li>
+  <li><a href="{{ url('/account') }}">{{ icon('settings') }}<span class="grow">アカウント・通知設定</span></a></li>
+</ul>
+{% if S.phone %}<p class="footer-note">{{ S.facility_name }}　電話 <a href="tel:{{ S.phone }}">{{ S.phone }}</a>{% if S.open_hours %}（{{ S.open_hours }}）{% endif %}</p>{% endif %}
+<p class="footer-note">Hoicco {{ version }}</p>
+{% endblock %}

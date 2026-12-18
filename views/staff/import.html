@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head with context %}
+{% block page_class %}narrow{% endblock %}
+{% block content %}
+{{ page_head('CSVで' ~ T.member ~ 'を取り込み', back=url('/children')) }}
+<div class="panel">
+  <p>1行目を見出しにしたCSV（UTF-8 または Shift_JIS）を用意してください。Excelで「CSV」保存したものが使えます。</p>
+  <div class="table-wrap"><table class="tbl compact"><thead><tr><th>名前</th><th>ふりがな</th><th>生年月日</th><th>{{ T.group }}</th><th>アレルギー</th></tr></thead>
+  <tbody><tr><td>山田 はると</td><td>やまだ はると</td><td>2022/05/14</td><td>{{ T.sample_groups[0] }}</td><td>卵</td></tr></tbody></table></div>
+  <p class="hint">「名前」以外は省略できます。{{ T.group }}名が存在しないときは自動で作ります。</p>
+  <form method="post" enctype="multipart/form-data" action="{{ url('/children/import') }}" class="mt">
+    {{ csrf() }}
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <div class="form-actions"><button class="btn" type="submit">取り込む</button></div>
+  </form>
+</div>
+{% endblock %}

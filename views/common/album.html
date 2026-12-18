@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, class_dot with context %}
+{% from "_icons.html" import icon %}
+
+{% macro grid(selectable=False, orderable=False) %}
+<div class="photos">
+  {% for p in photos %}
+  <figure class="photo {{ 'wm' if a.for_sale and user.is_guardian and not has_pil }}">
+    <button type="button" class="ph" data-view="{{ url('/photo/%d/view' % p.id) }}" data-download="{{ url('/photo/%d/download' % p.id) if can_dl else '' }}" data-no="{{ p.number }}" aria-label="写真 {{ p.number }} を拡大">
+      <img src="{{ url('/photo/%d/thumb' % p.id) }}" alt="写真 {{ p.number }}" loading="lazy">
+    </button>
+    <span class="no">{{ p.number }}</span>
+    {% if selectable %}<figcaption><label class="check" style="margin:0"><input type="checkbox" name="photo_ids" value="{{ p.id }}" form="del-form"><span>選択</span></label></figcaption>{% endif %}
+    {% if orderable %}
+    <div class="qty" style="margin-top:.3rem">
+      {% for key, label in SIZES if (key == 'l' and a.price_l) or (key == '2l' and a.price_2l) or (key == 'data' and a.price_data) %}
+      <label>{{ label }}<input type="number" name="q_{{ p.id }}_{{ key }}" min="0" max="20" value="" inputmode="numeric" data-price="{{ {'l': a.price_l, '2l': a.price_2l, 'data': a.price_data}[key] }}" aria-label="写真{{ p.number }} {{ label }}の枚数"></label>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </figure>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro viewer() %}
+<dialog class="viewer" id="viewer">
+  <div class="viewer-bar"><span data-viewer-no></span><span class="row"><a data-viewer-dl href="#" download>{{ icon('download') }}保存</a><button type="button" class="btn-quiet" data-close style="color:#fff">{{ icon('x') }}閉じる</button></span></div>
+  <img alt="" data-viewer-img>
+</dialog>
+{% endmacro %}
+
+{% block content %}
+{% call page_head(a.title, back=url('/photos')) %}
+  <a class="btn-ghost small" href="{{ url('/photos/%d/edit' % a.id) }}">設定</a>
+  {% if a.for_sale %}<a class="btn-ghost small" href="{{ url('/photos/%d/orders' % a.id) }}">注文の集計（{{ orders|rejectattr('status', 'equalto', 'cancelled')|list|length }}件）</a>{% endif %}
+  {% if photos %}<a class="btn-ghost small" href="{{ url('/photos/%d/zip' % a.id) }}">{{ icon('download') }}一括ダウンロード</a>{% endif %}
+{% endcall %}
+<p class="list-meta" style="margin-top:-.5rem;margin-bottom:1rem">
+  {% if a.is_published %}<span class="pill ok">公開中</span>{% else %}<span class="pill solid">非公開</span>{% endif %}
+  {% if a.publish_from or a.publish_until %}<span>公開期間 {{ a.publish_from|date if a.publish_from else '' }}〜{{ a.publish_until|date if a.publish_until else '' }}</span>{% endif %}
+  <span>{{ '全体' if a.all_classes }}{% for c in targets %}{{ class_dot(c) }}{% endfor %}</span>
+  <span>{{ '保護者のダウンロード不可（販売用）' if a.for_sale else ('ダウンロード可' if a.allow_download else 'ダウンロード不可') }}</span>
+  {% if a.for_sale %}<span>販売 L {{ a.price_l|yen }}{% if a.price_2l %} / 2L {{ a.price_2l|yen }}{% endif %}{% if a.price_data %} / データ {{ a.price_data|yen }}{% endif %}</span>{% endif %}
+</p>
+{% if no_photo_kids %}<div class="flash flash-info">写真掲載NGの{{ T.member }}がいます：{% for k in no_photo_kids %}{{ k.name }}{% if not loop.last %}、{% endif %}{% endfor %}。公開前に写っていないか確認してください。</div>{% endif %}
+
+<section class="panel" data-uploader data-action="{{ url('/photos/%d/upload' % a.id) }}">
+  <form method="post" enctype="multipart/form-data" action="{{ url('/photos/%d/upload' % a.id) }}" class="row">
+    {{ csrf() }}
+    <label class="btn" style="cursor:pointer">{{ icon('camera') }}写真を選ぶ<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden data-upload-input></label>
+    <noscript><button class="btn-ghost" type="submit">アップロード</button></noscript>
+    <span class="hint grow">ここに写真をドラッグしても追加できます。1枚ずつ順番に送るので、CGIでも大量の写真を扱えます（1枚 {{ CFG.MAX_UPLOAD_MB }}MB まで）。{% if has_pil %}位置情報などの撮影データは自動で削除します。{% else %}<strong>Pillow が入っていないため、撮影データ（位置情報など）は削除されません。</strong>{% endif %}</span>
+  </form>
+  <div class="progress mt" hidden data-upload-progress><i style="width:0"></i></div>
+  <p class="hint mb0" data-upload-status></p>
+</section>
+
+{% if photos %}
+<form method="post" id="del-form" action="{{ url('/photos/%d/photos/delete' % a.id) }}" data-confirm="選んだ写真を削除しますか？" class="row mt" style="margin-bottom:.75rem">
+  {{ csrf() }}<span class="muted">{{ photos|length }}枚</span><button class="btn-danger small" type="submit">選んだ写真を削除</button>
+</form>
+{{ grid(selectable=True) }}
+{% endif %}
+{{ viewer() }}
+{% endblock %}
+
+{% block gcontent %}
+<a class="back" href="{{ url('/photos') }}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-left"/></svg>写真</a>
+<h1>{{ a.title }}</h1>
+<p class="list-meta">{% if a.taken_on %}<span>{{ a.taken_on|date }}</span>{% endif %}<span>{{ photos|length }}枚</span>{% if a.publish_until %}<span class="pill warn">{{ a.publish_until|date }}まで公開</span>{% endif %}</p>
+{% if a.description %}<p>{{ a.description|nl2br }}</p>{% endif %}
+{% if can_dl and photos %}<p><a class="btn-ghost small" href="{{ url('/photos/%d/zip' % a.id) }}">{{ icon('download') }}まとめてダウンロード</a></p>{% endif %}
+<p class="hint">写真の無断転載・SNSへの投稿はご遠慮ください。ほかのお子さまも写っています。</p>
+
+{% if a.for_sale %}
+  {% if my_order %}
+  <div class="panel" style="margin-bottom:1rem">
+    <div class="row between"><strong>ご注文 {{ my_order.total|yen }}</strong><span class="pill {{ 'ok' if my_order.status in ('paid','delivered') }}">{{ STATUS[my_order.status] }}</span></div>
+    <p class="hint">{% for it in my_order.items %}No.{{ it.photo.number }} {{ SIZES|selectattr(0, 'equalto', it.size)|map(attribute=1)|first }}×{{ it.qty }}{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    {% if my_order.status == 'ordered' and order_open %}<p class="hint mb0">注文し直すと、前の注文は取り消されます。</p>
+    <form method="post" action="{{ url('/photos/orders/%d/cancel' % my_order.id) }}" data-confirm="注文を取り消しますか？">{{ csrf() }}<button class="btn-quiet small" type="submit">注文を取り消す</button></form>{% endif %}
+  </div>
+  {% endif %}
+  {% if order_open %}
+  <form method="post" action="{{ url('/photos/%d/order' % a.id) }}" data-order-form>
+    {{ csrf() }}
+    <p class="hint">ほしい写真の枚数を入力して「注文する」を押してください。{% if a.order_deadline %}締切 {{ a.order_deadline|date }}。{% endif %}{{ S.photo_note }}</p>
+    {{ grid(orderable=True) }}
+    <div class="panel mt" style="position:sticky;bottom:84px">
+      <div class="row between"><span>合計 <strong data-order-total>0円</strong></span><button class="btn" type="submit">{{ icon('cart') }}注文する</button></div>
+      <input name="note" placeholder="備考（任意）" class="mt" aria-label="備考">
+    </div>
+  </form>
+  {% else %}
+  <p class="flash flash-info">注文の受付は終了しました。</p>
+  {{ grid() }}
+  {% endif %}
+{% else %}
+{{ grid() }}
+{% endif %}
+{{ viewer() }}
+{% endblock %}
